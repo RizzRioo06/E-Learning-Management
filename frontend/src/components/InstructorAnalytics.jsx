@@ -1,9 +1,13 @@
+import DataTable from './admin/DataTable';
+import SearchField from './SearchField';
+import Icon from './Icon';
 import { useState, useEffect } from 'react'
 import apiClient from '../api/apiClient'
 import '../pages/styles/InstructorAnalytics.css'
 
 export default function InstructorAnalytics() {
   const [analytics, setAnalytics] = useState(null)
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
@@ -14,6 +18,7 @@ export default function InstructorAnalytics() {
   const fetchAnalytics = async () => {
     try {
       setLoading(true)
+      setError(null)
       const token = localStorage.getItem('token')
       const userData = JSON.parse(localStorage.getItem('user'))
       const instructorId = userData.instructorId
@@ -58,7 +63,7 @@ export default function InstructorAnalytics() {
     return (
       <div className="analytics-container">
         <div className="empty-state">
-          <div className="empty-icon">📊</div>
+          <div className="empty-icon"><Icon name="chart"/></div>
           <h3>No analytics data available</h3>
           <p>Start creating courses to see your analytics</p>
         </div>
@@ -76,7 +81,7 @@ export default function InstructorAnalytics() {
       {/* Summary Cards */}
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-icon">📚</div>
+          <div className="stat-icon"><Icon name="book"/></div>
           <div className="stat-content">
             <h3>{analytics.totalCourses || 0}</h3>
             <p>Total Courses</p>
@@ -84,7 +89,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon">✅</div>
+          <div className="stat-icon"><Icon name="check"/></div>
           <div className="stat-content">
             <h3>{analytics.publishedCourses || 0}</h3>
             <p>Published Courses</p>
@@ -92,7 +97,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon">📝</div>
+          <div className="stat-icon"><Icon name="file"/></div>
           <div className="stat-content">
             <h3>{analytics.draftCourses || 0}</h3>
             <p>Draft Courses</p>
@@ -100,7 +105,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon">👥</div>
+          <div className="stat-icon"><Icon name="users"/></div>
           <div className="stat-content">
             <h3>{analytics.totalEnrollments || 0}</h3>
             <p>Total Enrollments</p>
@@ -108,7 +113,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon">🎓</div>
+          <div className="stat-icon"><Icon name="book"/></div>
           <div className="stat-content">
             <h3>{analytics.completedEnrollments || 0}</h3>
             <p>Completed</p>
@@ -116,7 +121,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card">
-          <div className="stat-icon">⏳</div>
+          <div className="stat-icon"><Icon name="clock"/></div>
           <div className="stat-content">
             <h3>{analytics.inProgressEnrollments || 0}</h3>
             <p>In Progress</p>
@@ -124,7 +129,7 @@ export default function InstructorAnalytics() {
         </div>
 
         <div className="stat-card highlight">
-          <div className="stat-icon">📈</div>
+          <div className="stat-icon"><Icon name="chart"/></div>
           <div className="stat-content">
             <h3>{analytics.averageCompletionRate?.toFixed(1) || 0}%</h3>
             <p>Average Completion Rate</p>
@@ -136,50 +141,13 @@ export default function InstructorAnalytics() {
       {analytics.courseAnalytics && analytics.courseAnalytics.length > 0 ? (
         <div className="course-analytics-section">
           <h2>Course Performance</h2>
-          <div className="analytics-table-container">
-            <table className="analytics-table">
-              <thead>
-                <tr>
-                  <th>Course Title</th>
-                  <th>Status</th>
-                  <th>Enrollments</th>
-                  <th>Completed</th>
-                  <th>In Progress</th>
-                  <th>Completion Rate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {analytics.courseAnalytics.map((course) => (
-                  <tr key={course.courseId}>
-                    <td className="course-title">{course.courseTitle}</td>
-                    <td>
-                      <span className={`status-badge ${course.status === 'Published' ? 'published' : 'draft'}`}>
-                        {course.status}
-                      </span>
-                    </td>
-                    <td>{course.enrollmentCount || 0}</td>
-                    <td>{course.completedCount || 0}</td>
-                    <td>{course.inProgressCount || 0}</td>
-                    <td>
-                      <div className="completion-rate">
-                        <span className="rate-value">{course.completionRate?.toFixed(1) || 0}%</span>
-                        <div className="progress-bar">
-                          <div 
-                            className="progress-fill" 
-                            style={{ width: `${course.completionRate || 0}%` }}
-                          ></div>
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <div className="analytics-records"><div className="mb-3"><SearchField value={search} onChange={setSearch} label="Search course performance"/></div><DataTable data={analytics.courseAnalytics.filter(course => (course.courseTitle || '').toLowerCase().includes(search.toLowerCase()))} resetKey={search} label="courses" columns={[
+{key:'courseTitle',label:'Course'}, {key:'status',label:'Status'}, {key:'enrollmentCount',label:'Enrolled'}, {key:'completedCount',label:'Completed'}, {key:'inProgressCount',label:'In progress'}, {key:'completionRate',label:'Completion',render:course => (Number(course.completionRate)||0).toFixed(1)+'%'}
+]}/></div>
         </div>
       ) : (
         <div className="empty-state">
-          <div className="empty-icon">📊</div>
+          <div className="empty-icon"><Icon name="chart"/></div>
           <h3>No course analytics yet</h3>
           <p>Create courses and get enrollments to see detailed analytics</p>
         </div>

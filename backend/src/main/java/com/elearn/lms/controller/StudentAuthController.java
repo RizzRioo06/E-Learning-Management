@@ -46,7 +46,7 @@ public class StudentAuthController {
     public ResponseEntity<?> login(@Valid @RequestBody StudentLoginRequest request) {
         return studentAuthService.authenticate(request)
                 .<ResponseEntity<?>>map(s -> {
-                    String token = jwtService.generateToken(s.getEmail(), Map.of("role", "STUDENT", "studentId", s.getId()));
+                    String token = jwtService.generateToken(s.getEmail(), Map.of("role", "STUDENT", "studentId", s.getId()), s.getPasswordHash());
                     return ResponseEntity.ok(new StudentLoginResponse(token, new StudentResponse(s)));
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)

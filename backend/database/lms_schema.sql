@@ -1,3 +1,7 @@
+-- LEGACY DESTRUCTIVE SCHEMA SNAPSHOT — not the portfolio demo initializer.
+-- This script drops tables and its sample rows are outdated.
+-- Use sh demo.sh start from the repository root for supported demo data.
+
 -- ============================================
 -- E-Learning Management System (LMS) Database Schema
 -- ============================================

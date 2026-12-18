@@ -6,6 +6,7 @@ const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [admin, setAdmin] = useState(null);
+  const [ready, setReady] = useState(false);
   const [student, setStudent] = useState(null);
   const [token, setToken] = useState("");
 
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
         localStorage.removeItem("auth.student");
       }
     }
+    setReady(true);
   }, []);
 
   useEffect(() => {
@@ -43,11 +45,17 @@ export function AuthProvider({ children }) {
         if (err?.response?.status === 401) {
           logout();
         }
+        const level = err?.response?.data?.accessLevel;
+        if (err?.response?.status === 403 && ['ALL', 'CONTENT_MANAGER', 'USER_MANAGER', 'READ_ONLY'].includes(level)) {
+          setAdmin(previous => previous ? { ...previous, permissions: level } : previous);
+        }
         return Promise.reject(err);
       }
     );
     return () => apiClient.interceptors.response.eject(interceptor);
   }, []);
+
+  useEffect(() => { if (admin) localStorage.setItem("auth.admin", JSON.stringify(admin)); }, [admin]);
 
   const login = (adminResponse, jwtToken) => {
     setAdmin(adminResponse);
@@ -73,8 +81,8 @@ export function AuthProvider({ children }) {
   };
 
   const value = useMemo(
-    () => ({ admin, student, token, login, loginStudent, logout }),
-    [admin, student, token]
+    () => ({ admin, student, token, ready, login, loginStudent, logout }),
+    [admin, student, token, ready]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

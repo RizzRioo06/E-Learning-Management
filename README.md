@@ -6,6 +6,21 @@
 
 A full-stack learning platform with course delivery, assessments, and role-based access for admins, instructors, and students.
 
+## Recruiter demo
+
+**Live demo:** [Open LearnHub](https://demo-frontend-portfolio-demo.up.railway.app). [Live logins and CLI redeploy details](RAILWAY_LIVE.md).
+
+Run `sh demo.sh start` with Docker Desktop running, then open **http://localhost:5174**. This starts an isolated sandbox containing sample courses, quizzes, enrollments, certificates, and full administrator access.
+
+| Role | Demo email | Demo password |
+|---|---|---|
+| Admin | `admin@demo.learnhub.test` | `LearnHubDemo123!` |
+| Teacher | `teacher@demo.learnhub.test` | `LearnHubDemo123!` |
+| Student | `student@demo.learnhub.test` | `LearnHubDemo123!` |
+
+See [the demo guide](PORTFOLIO_DEMO.md) for login links, a recruiter walkthrough, hosting configuration, and `sh demo.sh reset`. These public credentials belong only to the separate, disposable demo; the localhost URL is not a public deployment.
+
+
 ---
 
 ## Table of Contents
@@ -80,7 +95,7 @@ The E-Learning Management System is a comprehensive, database-driven web applica
 	cd E-Learning-Management
 	```
 2. Configure database settings (see `backend/.env.local` for local overrides, or `backend/src/main/resources/application.properties`). For a detailed walkthrough, see [LOCAL_SETUP_USER_MANUAL.md](LOCAL_SETUP_USER_MANUAL.md).
-3. Create the database using `backend/database/lms_schema.sql`.
+3. Start the local database with `docker compose up -d mysql`. Hibernate initializes the tables when the API starts. Use `sh demo.sh start` instead for the separate seeded portfolio sandbox.
 4. Build & run backend:
 	```bash
 	cd backend
@@ -186,7 +201,7 @@ The system utilizes a relational database with 15+ normalized tables including:
 3. **Engagement**: `ENROLLMENTS`, `STUDENT_PROGRESS`
 4. **Assessments & Rewards**: `QUIZZES`, `QUIZ_QUESTIONS`, `QUIZ_ATTEMPTS`, `BADGES`, `USER_BADGES`, `CERTIFICATES`
 
-See [`backend/database/lms_schema.sql`](backend/database/lms_schema.sql) for the complete schema.
+The current schema is defined by the backend JPA entities. [`backend/database/lms_schema.sql`](backend/database/lms_schema.sql) is a legacy destructive snapshot, not a setup or demo seed command.
 
 ---
 

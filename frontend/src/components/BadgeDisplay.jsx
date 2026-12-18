@@ -1,5 +1,5 @@
+import PaginatedList from './PaginatedList';
 import React from 'react';
-import 'bootstrap/dist/css/bootstrap.min.css';
 
 const BadgeDisplay = ({ badges }) => {
   if (!badges || badges.length === 0) {
@@ -23,28 +23,28 @@ const BadgeDisplay = ({ badges }) => {
       </div>
       <div className="card-body">
         <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
-          {badges.map((badge) => (
+          <PaginatedList items={badges} pageSize={6} label="badges">{(badge) => (
             <div key={badge.userBadgeId} className="col text-center">
-              <div 
-                className="badge-item p-3 rounded-3 mb-2" 
-                style={{ 
+              <div
+                className="badge-item p-3 rounded-3 mb-2"
+                style={{
                   backgroundColor: '#f8f9fa',
                   border: '1px solid #e9ecef'
                 }}
               >
                 <div className="badge-icon mb-2">
                   {badge.badgeIconUrl ? (
-                    <img 
-                      src={badge.badgeIconUrl} 
-                      alt={badge.badgeName} 
+                    <img
+                      src={badge.badgeIconUrl}
+                      alt={badge.badgeName}
                       style={{ width: '64px', height: '64px' }}
                     />
                   ) : (
-                    <div 
+                    <div
                       className="placeholder-icon d-flex align-items-center justify-content-center"
-                      style={{ 
-                        width: '64px', 
-                        height: '64px', 
+                      style={{
+                        width: '64px',
+                        height: '64px',
                         backgroundColor: '#e9ecef',
                         borderRadius: '50%',
                         margin: '0 auto'
@@ -61,7 +61,7 @@ const BadgeDisplay = ({ badges }) => {
                 </div>
               </div>
             </div>
-          ))}
+          )}</PaginatedList>
         </div>
       </div>
     </div>

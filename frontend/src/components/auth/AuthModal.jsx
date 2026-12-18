@@ -1,3 +1,6 @@
+import CloseButton from '../CloseButton';
+import PasswordInput from '../PasswordInput';
+import Icon from '../Icon';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../../api/apiClient';
@@ -5,14 +8,14 @@ import './AuthModal.css';
 
 export default function AuthModal({ show, onClose, userType = 'student', mode = 'signin', onModeChange }) {
   const navigate = useNavigate();
-  
+
   // Student signin state
   const [studentSignInForm, setStudentSignInForm] = useState({
     email: '',
     password: '',
     rememberMe: false
   });
-  
+
   // Student signup state
   const [studentSignUpForm, setStudentSignUpForm] = useState({
     firstName: '',
@@ -21,14 +24,14 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
     password: '',
     confirmPassword: ''
   });
-  
+
   // Instructor signin state
   const [instructorSignInForm, setInstructorSignInForm] = useState({
     email: '',
     password: '',
     rememberMe: false
   });
-  
+
   // Instructor signup state
   const [instructorSignUpForm, setInstructorSignUpForm] = useState({
     firstName: '',
@@ -39,10 +42,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
     password: '',
     confirmPassword: ''
   });
-  
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
+
   // Toggle between signin and signup
   const toggleMode = () => {
     setError('');
@@ -57,7 +60,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       }
     }
   };
-  
+
   const handleStudentSignInChange = (e) => {
     const { name, value, type, checked } = e.target;
     setStudentSignInForm({
@@ -65,7 +68,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       [name]: type === 'checkbox' ? checked : value
     });
   };
-  
+
   const handleStudentSignUpChange = (e) => {
     const { name, value } = e.target;
     setStudentSignUpForm({
@@ -73,7 +76,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       [name]: value
     });
   };
-  
+
   const handleInstructorSignInChange = (e) => {
     const { name, value, type, checked } = e.target;
     setInstructorSignInForm({
@@ -81,7 +84,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       [name]: type === 'checkbox' ? checked : value
     });
   };
-  
+
   const handleInstructorSignUpChange = (e) => {
     const { name, value } = e.target;
     setInstructorSignUpForm({
@@ -89,7 +92,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       [name]: value
     });
   };
-  
+
   const handleStudentSignIn = async (e) => {
     e.preventDefault();
     setError('');
@@ -121,11 +124,11 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       setLoading(false);
     }
   };
-  
+
   const handleStudentSignUp = async (e) => {
     e.preventDefault();
     setError('');
-    
+
     if (studentSignUpForm.password !== studentSignUpForm.confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -158,13 +161,13 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             password: studentSignUpForm.password,
           }
         );
-        
+
         // Store token and user data
         const { token, student } = loginResponse.data;
         localStorage.setItem("token", token);
         localStorage.setItem("user", JSON.stringify(student));
         localStorage.setItem("userRole", "STUDENT");
-        
+
         // Close modal and navigate to home page
         onClose();
         navigate("/");
@@ -172,7 +175,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       } catch (loginErr) {
         console.log("Auto-login after signup failed, switching to signin mode");
       }
-      
+
       // If auto-login fails, switch to signin mode
       setError('');
       if (typeof onModeChange === 'function') {
@@ -187,7 +190,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       setLoading(false);
     }
   };
-  
+
   const handleInstructorSignIn = async (e) => {
     e.preventDefault();
     setError('');
@@ -219,11 +222,11 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       setLoading(false);
     }
   };
-  
+
   const handleInstructorSignUp = async (e) => {
     e.preventDefault();
     setError('');
-    
+
     if (instructorSignUpForm.password !== instructorSignUpForm.confirmPassword) {
       setError("Passwords do not match");
       return;
@@ -258,13 +261,13 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             password: instructorSignUpForm.password,
           }
         );
-        
+
         // Store token and user data
         const { token, instructor } = loginResponse.data;
         localStorage.setItem("token", token);
         localStorage.setItem("user", JSON.stringify(instructor));
         localStorage.setItem("userRole", "INSTRUCTOR");
-        
+
         // Close modal and navigate to instructor dashboard
         onClose();
         navigate("/instructor/dashboard");
@@ -272,7 +275,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       } catch (loginErr) {
         console.log("Auto-login after signup failed, switching to signin mode");
       }
-      
+
       // If auto-login fails, switch to signin mode
       setError('');
       if (typeof onModeChange === 'function') {
@@ -287,41 +290,41 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
       setLoading(false);
     }
   };
-  
+
   if (!show) return null;
-  
+
   return (
     <div className="auth-modal-backdrop" onClick={onClose}>
       <div className="auth-modal-content" onClick={(e) => e.stopPropagation()}>
-        <button className="auth-modal-close" onClick={onClose}>×</button>
-        
+        <CloseButton onClick={onClose}/>
+
         <div className="auth-modal-header">
           <div className="auth-logo">
-            <span className="logo-icon">🎓</span>
+            <span className="logo-icon"><Icon name="book"/></span>
             <span className="logo-text">LearnHub</span>
           </div>
-          
+
           {userType === 'student' && mode === 'signin' && (
             <>
               <h1 className="auth-title">Student Sign In</h1>
               <p className="auth-subtitle">Welcome back! Continue your learning journey</p>
             </>
           )}
-          
+
           {userType === 'student' && mode === 'signup' && (
             <>
               <h1 className="auth-title">Create Student Account</h1>
               <p className="auth-subtitle">Start your learning journey today</p>
             </>
           )}
-          
+
           {userType === 'instructor' && mode === 'signin' && (
             <>
               <h1 className="auth-title">Instructor Sign In</h1>
               <p className="auth-subtitle">Welcome back! Continue inspiring students</p>
             </>
           )}
-          
+
           {userType === 'instructor' && mode === 'signup' && (
             <>
               <h1 className="auth-title">Become an Instructor</h1>
@@ -329,14 +332,14 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </>
           )}
         </div>
-        
+
         {error && (
           <div className="error-message">
-            <span className="error-icon">⚠️</span>
+            <span className="error-icon"><Icon name="alert"/></span>
             {error}
           </div>
         )}
-        
+
         {/* Student Sign In Form */}
         {userType === 'student' && mode === 'signin' && (
           <form onSubmit={handleStudentSignIn} className="auth-form">
@@ -355,10 +358,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
+
                 value={studentSignInForm.password}
                 onChange={handleStudentSignInChange}
                 placeholder="Enter your password"
@@ -367,15 +370,6 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </div>
 
             <div className="form-footer">
-              <label className="remember-me">
-                <input 
-                  type="checkbox" 
-                  name="rememberMe"
-                  checked={studentSignInForm.rememberMe}
-                  onChange={handleStudentSignInChange}
-                />
-                <span>Remember me</span>
-              </label>
               <a href="/forgot-password?role=STUDENT" className="forgot-password">
                 Forgot password?
               </a>
@@ -386,7 +380,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </button>
           </form>
         )}
-        
+
         {/* Student Sign Up Form */}
         {userType === 'student' && mode === 'signup' && (
           <form onSubmit={handleStudentSignUp} className="auth-form">
@@ -433,10 +427,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
+
                 value={studentSignUpForm.password}
                 onChange={handleStudentSignUpChange}
                 placeholder="At least 6 characters"
@@ -446,10 +440,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="confirmPassword">Confirm Password</label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
-                type="password"
+
                 value={studentSignUpForm.confirmPassword}
                 onChange={handleStudentSignUpChange}
                 placeholder="Re-enter your password"
@@ -462,7 +456,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </button>
           </form>
         )}
-        
+
         {/* Instructor Sign In Form */}
         {userType === 'instructor' && mode === 'signin' && (
           <form onSubmit={handleInstructorSignIn} className="auth-form">
@@ -481,10 +475,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
+
                 value={instructorSignInForm.password}
                 onChange={handleInstructorSignInChange}
                 placeholder="Enter your password"
@@ -493,15 +487,6 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </div>
 
             <div className="form-footer">
-              <label className="remember-me">
-                <input 
-                  type="checkbox" 
-                  name="rememberMe"
-                  checked={instructorSignInForm.rememberMe}
-                  onChange={handleInstructorSignInChange}
-                />
-                <span>Remember me</span>
-              </label>
               <a href="/forgot-password?role=INSTRUCTOR" className="forgot-password">
                 Forgot password?
               </a>
@@ -512,7 +497,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </button>
           </form>
         )}
-        
+
         {/* Instructor Sign Up Form */}
         {userType === 'instructor' && mode === 'signup' && (
           <form onSubmit={handleInstructorSignUp} className="auth-form">
@@ -586,10 +571,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="password">Password</label>
-              <input
+              <PasswordInput
                 id="password"
                 name="password"
-                type="password"
+
                 value={instructorSignUpForm.password}
                 onChange={handleInstructorSignUpChange}
                 placeholder="At least 6 characters"
@@ -599,10 +584,10 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
 
             <div className="form-group">
               <label htmlFor="confirmPassword">Confirm Password</label>
-              <input
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
-                type="password"
+
                 value={instructorSignUpForm.confirmPassword}
                 onChange={handleInstructorSignUpChange}
                 placeholder="Re-enter your password"
@@ -615,7 +600,7 @@ export default function AuthModal({ show, onClose, userType = 'student', mode = 
             </button>
           </form>
         )}
-        
+
         <div className="auth-switch">
           {mode === 'signin' ? (
             <>Don't have an account? <button type="button" onClick={toggleMode} className="auth-switch-btn">Sign up</button></>

@@ -1,0 +1,30 @@
+.course-player .course-progress-bar { border-bottom: 1px solid var(--border); box-shadow: none !important; }
+.course-player .player-lessons { align-self: start; position: sticky; top: 96px; border: 1px solid var(--border); border-radius: 8px; }
+.course-player .lesson-toggle-bar { display: none; }
+.course-player .lesson-completion { gap: 16px; flex-wrap: wrap; }
+.course-player .player-main { min-width: 0; }
+.course-player .player-main iframe, .course-player .player-main video { max-width: 100%; }
+.course-player .player-main img { max-width: 100%; height: auto; }
+.course-player .player-main pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.enroll-page .enroll-columns { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 28px; }
+.enroll-page .enroll-columns > * { min-width: 0; }
+.enroll-page .enroll-hero { box-shadow: none !important; padding: clamp(24px, 4vw, 40px) !important; margin-bottom: 28px !important; }
+.enroll-page .enroll-hero h1 { color: white; font-size: clamp(1.8rem, 3vw, 2.75rem) !important; }
+.enroll-page .enroll-instructor { background: var(--accent-soft) !important; color: var(--text) !important; border: 1px solid var(--border); }
+.enroll-page .enroll-instructor p, .enroll-page .enroll-instructor > div { color: var(--muted) !important; }
+@media (max-width: 991px) {
+  .course-player .player-lessons { display: none; position: static; margin: 0 0 16px; }
+  .course-player .player-lessons.is-open { display: block; }
+  .course-player .lesson-toggle-bar { display: block; padding: 16px 16px 0; }
+  .course-player .lesson-toggle-bar button { width: 100%; justify-content: space-between; }
+  .enroll-page .enroll-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .course-player .player-main { padding: 12px !important; }
+  .course-player .course-progress-bar { padding: 12px !important; }
+  .course-player .lesson-completion > button { width: 100%; }
+  .enroll-page > .container { padding: 24px 16px !important; }
+  .enroll-page .enroll-hero > div[style] { grid-template-columns: minmax(0, 1fr) !important; }
+}
+.enroll-page .enroll-primary-action { background: var(--surface); color: var(--accent); border-color: var(--surface); padding: 12px 20px; }
+.enroll-page .enroll-primary-action:hover { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--accent-soft); }

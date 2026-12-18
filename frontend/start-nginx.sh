@@ -1,12 +1,15 @@
 #!/bin/sh
+set -eu
 
-# Cloud Run sets the PORT environment variable
-# We need to update nginx config to use this port
+# Railway and Cloud Run provide PORT at runtime.
 PORT=${PORT:-8080}
-
-# Replace the port in nginx config
-sed -i "s/listen 8080;/listen ${PORT};/g" /etc/nginx/conf.d/default.conf
-
-# Start nginx
+case "$PORT" in
+    ''|*[!0-9]*) echo "PORT must be an integer between 1 and 65535" >&2; exit 1 ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+    echo "PORT must be an integer between 1 and 65535" >&2
+    exit 1
+fi
+sed -i "s/listen [0-9][0-9]*;/listen ${PORT};/g" /etc/nginx/conf.d/default.conf
+nginx -t
 exec nginx -g 'daemon off;'
-

@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,9 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 import com.elearn.lms.dto.CategoryDTO;
 import com.elearn.lms.service.CategoryService;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/categories")
-@CrossOrigin(origins = "*")
 public class CategoryController {
     
     @Autowired
@@ -33,6 +35,7 @@ public class CategoryController {
      * @return List of categories
      */
     @GetMapping
+    @PreAuthorize("permitAll()")
     public ResponseEntity<Map<String, Object>> getAllCategories() {
         try {
             List<CategoryDTO> categories = categoryService.getAllCategories();
@@ -58,6 +61,7 @@ public class CategoryController {
      * @return Category if found
      */
     @GetMapping("/{id}")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<Map<String, Object>> getCategoryById(@PathVariable Long id) {
         try {
             CategoryDTO category = categoryService.getCategoryById(id);
@@ -88,6 +92,7 @@ public class CategoryController {
      * @return Created category
      */
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'INSTRUCTOR')")
     public ResponseEntity<Map<String, Object>> createCategory(@RequestBody CategoryDTO categoryDTO) {
         try {
             CategoryDTO createdCategory = categoryService.createCategory(categoryDTO);
@@ -98,6 +103,8 @@ public class CategoryController {
             response.put("data", createdCategory);
             
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         } catch (Exception e) {
             Map<String, Object> errorResponse = new HashMap<>();
             errorResponse.put("status", "error");

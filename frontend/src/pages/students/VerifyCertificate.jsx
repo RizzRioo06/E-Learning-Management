@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import { certificateAPI } from '../../services/api.js';
 
 const VerifyCertificate = () => {
@@ -23,7 +22,9 @@ const VerifyCertificate = () => {
     try {
       setLoading(true);
       setError(null);
-      
+      setVerified(false);
+      setCertificate(null);
+
       const data = await certificateAPI.verifyCertificate(certCode.trim());
       if (!data) throw new Error('Certificate not found or invalid');
       setCertificate(data);
@@ -81,13 +82,14 @@ const VerifyCertificate = () => {
                   <input
                     type="text"
                     className="form-control"
+                    aria-label="Certificate code"
                     placeholder="Enter certificate code (e.g., CERT-ABC123XYZ)"
                     value={searchCode}
                     onChange={(e) => setSearchCode(e.target.value)}
                     required
                   />
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="btn btn-primary"
                     disabled={loading}
                   >
@@ -126,7 +128,7 @@ const VerifyCertificate = () => {
                 <li>If the problem persists, contact support.</li>
               </ul>
               <hr />
-              <p className="mb-0 small text-muted">Need help? Email <a href="mailto:support@learnhub.example">support@learnhub.example</a></p>
+              <p className="mb-0 small text-muted">If the code still doesn’t work, check it with the course instructor.</p>
             </div>
           </div>
         </div>

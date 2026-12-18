@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.CertificateResponse;
 import com.elearn.lms.service.CertificateService;
 import org.springframework.http.HttpStatus;
@@ -8,9 +10,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/certificates")
-@CrossOrigin(origins = "*")
 public class CertificateController {
 
     private final CertificateService certificateService;
@@ -23,6 +25,7 @@ public class CertificateController {
      * Generate a certificate for a student who completed a course
      */
     @PostMapping("/generate/student/{studentId}/course/{courseId}")
+    @PreAuthorize("@access.studentCourse(#studentId, #courseId)")
     public ResponseEntity<CertificateResponse> generateCertificate(
             @PathVariable Long studentId,
             @PathVariable Long courseId) {
@@ -38,6 +41,7 @@ public class CertificateController {
      * Get all certificates for a student
      */
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("@access.self('STUDENT', #studentId)")
     public ResponseEntity<List<CertificateResponse>> getStudentCertificates(@PathVariable Long studentId) {
         try {
             List<CertificateResponse> responses = certificateService.getStudentCertificates(studentId);
@@ -51,6 +55,7 @@ public class CertificateController {
      * Get a certificate by ID
      */
     @GetMapping("/{certificateId}")
+    @PreAuthorize("@access.readCertificate(#certificateId)")
     public ResponseEntity<CertificateResponse> getCertificateById(@PathVariable Long certificateId) {
         try {
             CertificateResponse response = certificateService.getCertificateById(certificateId);
@@ -64,6 +69,7 @@ public class CertificateController {
      * Verify a certificate by its unique code
      */
     @GetMapping("/verify/{uniqueCode}")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<CertificateResponse> verifyCertificate(@PathVariable String uniqueCode) {
         try {
             CertificateResponse response = certificateService.verifyCertificate(uniqueCode);

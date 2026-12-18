@@ -1,9 +1,14 @@
+import PaginatedList from '../../components/PaginatedList';
+import CloseButton from '../../components/CloseButton';
+import Dialog from '../../components/Dialog';
+import { useToast } from '../../state/ToastContext';
+import Icon from '../../components/Icon';
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom'
-import 'bootstrap/dist/css/bootstrap.min.css'
 import { courseAPI, enrollmentAPI, courseModuleAPI, courseContentAPI, instructorAPI } from '../../services/api.js'
 
 export default function Enroll() {
+  const toast = useToast();
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -11,7 +16,6 @@ export default function Enroll() {
   const [loading, setLoading] = useState(true)
   const [enrolling, setEnrolling] = useState(false)
   const [enrolled, setEnrolled] = useState(searchParams.get('enrolled') === '1')
-  const [showSuccess, setShowSuccess] = useState(false)
   const [showSignInPrompt, setShowSignInPrompt] = useState(false)
   const [modules, setModules] = useState([])
   const [moduleLoading, setModuleLoading] = useState(false)
@@ -19,7 +23,6 @@ export default function Enroll() {
   const [contentLoading, setContentLoading] = useState(false)
   const [instructor, setInstructor] = useState(null)
   const [instructorLoading, setInstructorLoading] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
   const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   useEffect(() => {
@@ -120,7 +123,6 @@ export default function Enroll() {
   }
 
   const onEnroll = async () => {
-    setErrorMessage('')
 
     const userData = localStorage.getItem('user')
     const token = localStorage.getItem('token')
@@ -142,11 +144,10 @@ export default function Enroll() {
 
       await enrollmentAPI.enrollInCourse(user.studentId, id)
       setEnrolled(true)
-      setShowSuccess(true)
-      setTimeout(() => setShowSuccess(false), 3000)
+      toast.add('You’re enrolled. Your first lesson is ready.', { title: 'Enrollment complete' })
     } catch (err) {
       console.error('Failed to enroll:', err)
-      setErrorMessage(err.message || 'Failed to enroll in the course. Please try again.')
+      toast.add(err?.response?.data?.message || err.message || 'We couldn’t enroll you. Please try again.', { type: 'error', title: 'Enrollment failed' })
     } finally {
       setEnrolling(false)
     }
@@ -191,8 +192,7 @@ export default function Enroll() {
     )
   }
 
-  const courseColor = course.color || '#6366f1'
-  const courseThumbnail = course.thumbnail || '🎓'
+  const courseColor = course.color || "var(--accent)"
   const courseCategory = course.category?.name || 'General'
   const courseLevel = course.level || 'Beginner'
   const courseDuration = course.duration || '6 weeks'
@@ -207,70 +207,7 @@ export default function Enroll() {
       ? 'No modules published yet'
       : `${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · ${totalLessons} ${totalLessons === 1 ? 'lesson' : 'lessons'}`
 
-  const renderPrimaryCta = () => {
-    if (!isLoggedIn) {
-      return (
-        <button
-          style={{
-            padding: '14px 28px',
-            borderRadius: 16,
-            border: 'none',
-            fontWeight: 600,
-            fontSize: '1rem',
-            background: '#1d4ed8',
-            color: '#fff',
-            boxShadow: '0 20px 40px rgba(29,78,216,0.25)',
-            cursor: 'pointer'
-          }}
-          onClick={() => setShowSignInPrompt(true)}
-        >
-          Sign in to enroll
-        </button>
-      )
-    }
-
-    if (!enrolled) {
-      return (
-        <button
-          style={{
-            padding: '14px 28px',
-            borderRadius: 16,
-            border: 'none',
-            fontWeight: 600,
-            fontSize: '1rem',
-            background: '#4338ca',
-            color: '#fff',
-            boxShadow: '0 20px 40px rgba(67,56,202,0.25)',
-            cursor: enrolling ? 'not-allowed' : 'pointer',
-            opacity: enrolling ? 0.7 : 1
-          }}
-          onClick={onEnroll}
-          disabled={enrolling}
-        >
-          {enrolling ? 'Enrolling…' : 'Enroll now'}
-        </button>
-      )
-    }
-
-    return (
-      <button
-        style={{
-          padding: '14px 28px',
-          borderRadius: 16,
-          border: 'none',
-          fontWeight: 600,
-          fontSize: '1rem',
-          background: '#059669',
-          color: '#fff',
-          boxShadow: '0 20px 40px rgba(5,150,105,0.25)',
-          cursor: 'pointer'
-        }}
-        onClick={() => navigate(`/course-player/${course.courseId}`)}
-      >
-        Continue learning
-      </button>
-    )
-  }
+  const renderPrimaryCta = () => <button type="button" className="btn enroll-primary-action" disabled={enrolling} onClick={() => { if (!isLoggedIn) setShowSignInPrompt(true); else if (!enrolled) onEnroll(); else navigate(`/course-player/${course.courseId}`); }}>{enrolling ? 'Enrolling…' : !isLoggedIn ? 'Sign in to enroll' : enrolled ? 'Continue learning' : 'Enroll for free'}<Icon name="arrow" size={17}/></button>;
 
   const stats = [
     { label: 'Level', value: courseLevel },
@@ -279,192 +216,31 @@ export default function Enroll() {
   ]
 
   return (
-    <div style={{ minHeight: '100vh', background: '#eef1ff' }}>
-      {showSuccess && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 20,
-            right: 20,
-            zIndex: 9999,
-            background: '#10b981',
-            color: 'white',
-            padding: '16px 24px',
-            borderRadius: 14,
-            boxShadow: '0 20px 45px rgba(16,185,129,0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontWeight: 600
-          }}
-        >
-          <span style={{ fontSize: 22 }}>✓</span>
-          <span>Successfully enrolled in the course</span>
-        </div>
-      )}
-
-      {errorMessage && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 20,
-            right: 20,
-            zIndex: 9999,
-            background: '#dc2626',
-            color: 'white',
-            padding: '16px 24px',
-            borderRadius: 14,
-            boxShadow: '0 20px 45px rgba(220,38,38,0.35)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontWeight: 600
-          }}
-        >
-          <span style={{ fontSize: 22 }}>⚠️</span>
-          <div>
-            <div>Enrollment failed</div>
-            <div style={{ fontSize: '0.85rem', fontWeight: 400 }}>{errorMessage}</div>
-            <button
-              onClick={() => setErrorMessage('')}
-              style={{
-                marginTop: 8,
-                border: 'none',
-                background: 'rgba(255,255,255,0.2)',
-                color: '#fff',
-                padding: '2px 10px',
-                borderRadius: 999,
-                cursor: 'pointer',
-                fontSize: '0.75rem'
-              }}
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      {showSignInPrompt && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15,23,42,0.45)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9998
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: 'white',
-              borderRadius: 24,
-              padding: 24,
-              maxWidth: 420,
-              width: '90%',
-              boxShadow: '0 40px 80px rgba(15,23,42,0.35)',
-              textAlign: 'center'
-            }}
-          >
-            {isLoggedIn ? (
-              <>
-                <h3 style={{ marginTop: 0, color: '#111827' }}>Please enroll first</h3>
-                <p style={{ color: '#4b5563', marginBottom: 24 }}>
-                  You need to enroll in this course before you can view its modules and lessons.
-                </p>
-                <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-                  <button
-                    onClick={() => setShowSignInPrompt(false)}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 12,
-                      border: '1px solid #d1d5db',
-                      backgroundColor: 'white',
-                      color: '#4b5563',
-                      fontWeight: 500,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Not now
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowSignInPrompt(false)
-                      onEnroll()
-                    }}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 12,
-                      border: 'none',
-                      backgroundColor: '#4338ca',
-                      color: 'white',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Enroll now
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h3 style={{ marginTop: 0, color: '#111827' }}>Sign in required</h3>
-                <p style={{ color: '#4b5563', marginBottom: 24 }}>Please sign in or create a new account to enroll in this course.</p>
-                <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-                  <button
-                    onClick={() => setShowSignInPrompt(false)}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 12,
-                      border: '1px solid #d1d5db',
-                      backgroundColor: 'white',
-                      color: '#4b5563',
-                      fontWeight: 500,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Not now
-                  </button>
-                  <button
-                    onClick={() => navigate('/student/signin')}
-                    style={{
-                      padding: '10px 18px',
-                      borderRadius: 12,
-                      border: 'none',
-                      backgroundColor: '#3b82f6',
-                      color: 'white',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    Sign in
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      )}
+    <div className="enroll-page" style={{ minHeight: '100vh', background: "var(--canvas)" }}>
+      <Dialog open={showSignInPrompt} onClose={() => setShowSignInPrompt(false)} label={isLoggedIn ? 'Enroll to continue' : 'Sign in to enroll'}>
+        <div className="modal-header"><h2 className="modal-title">{isLoggedIn ? 'Ready to start learning?' : 'Your next lesson starts here.'}</h2><CloseButton aria-label="Close dialog" onClick={() => setShowSignInPrompt(false)}/></div>
+        <div className="modal-body"><p className="mb-0">{isLoggedIn ? 'Enroll in this course to access its lessons and track your progress.' : 'Sign in with a student account to enroll and save your learning progress.'}</p></div>
+        <div className="modal-footer"><button type="button" className="btn btn-secondary" onClick={() => setShowSignInPrompt(false)}>Not now</button><button type="button" className="btn btn-primary" onClick={() => { setShowSignInPrompt(false); if (isLoggedIn) onEnroll(); else navigate('/student/signin'); }}>{isLoggedIn ? 'Enroll for free' : 'Sign in'}</button></div>
+      </Dialog>
 
       <div className="container" style={{ padding: '48px 16px 64px', maxWidth: 1220 }}>
-        <div
+        <div className="enroll-hero"
           style={{
-            background: 'linear-gradient(120deg,#312e81 0%,#4338ca 45%,#a855f7 100%)',
-            borderRadius: 36,
+            background: "var(--accent)",
+            borderRadius: 12,
             padding: 40,
             marginBottom: 48,
             color: 'white',
             position: 'relative',
             overflow: 'hidden',
-            boxShadow: '0 40px 80px rgba(79,70,229,0.35)'
+            boxShadow: "var(--shadow-sm)"
           }}
         >
           <div
             style={{
               position: 'absolute',
               inset: 0,
-              background: 'radial-gradient(circle at 20% 20%, rgba(255,255,255,0.25), transparent 50%)',
+              background: "var(--accent)",
               opacity: 0.4
             }}
           ></div>
@@ -485,7 +261,7 @@ export default function Enroll() {
                   to="/"
                   style={{
                     padding: '12px 22px',
-                    borderRadius: 16,
+                    borderRadius: 12,
                     border: '1px solid rgba(255,255,255,0.35)',
                     color: 'white',
                     textDecoration: 'none',
@@ -502,24 +278,24 @@ export default function Enroll() {
             <div
               style={{
                 background: '#fff',
-                borderRadius: 28,
+                borderRadius: 12,
                 padding: 28,
                 color: '#0f172a',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 18,
-                boxShadow: '0 30px 60px rgba(15,23,42,0.25)'
+                boxShadow: "var(--shadow-sm)"
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: 700, color: '#4c1d95' }}>Course overview</span>
-                <span style={{ fontSize: 13, color: '#6366f1' }}>{moduleSummary}</span>
+                <span style={{ fontWeight: 700, color: "var(--accent)" }}>Course overview</span>
+                <span style={{ fontSize: 13, color: "var(--accent)" }}>{moduleSummary}</span>
               </div>
-              <div style={{ borderRadius: 20, background: '#eef2ff', padding: 20, textAlign: 'center' }}>
-                {course.thumbnail && course.thumbnail.startsWith('data:image') ? (
-                  <img src={course.thumbnail} alt={course.title} style={{ width: '100%', borderRadius: 18, objectFit: 'cover', maxHeight: 160 }} />
+              <div style={{ borderRadius: 12, background: "var(--accent-soft)", padding: 20, textAlign: 'center' }}>
+                {/^(https?:\/\/|data:image\/)/i.test(course.thumbnail || '') ? (
+                  <img src={course.thumbnail} alt={course.title} style={{ width: '100%', borderRadius: 12, objectFit: 'cover', maxHeight: 160 }} />
                 ) : (
-                  <div style={{ fontSize: 54 }}>{courseThumbnail}</div>
+                  <div style={{ fontSize: 54 }}><Icon name="book" size={48}/></div>
                 )}
               </div>
               <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
@@ -534,23 +310,23 @@ export default function Enroll() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(280px,1fr)', gap: 32 }}>
+        <div className="enroll-columns">
           <div>
             <div
               style={{
                 background: '#fff',
-                borderRadius: 32,
+                borderRadius: 12,
                 padding: 32,
                 marginBottom: 32,
-                boxShadow: '0 35px 60px rgba(15,23,42,0.08)'
+                boxShadow: "var(--shadow-sm)"
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
                 <div>
                   <h2 style={{ fontSize: '1.75rem', fontWeight: 700, margin: 0 }}>Curriculum overview</h2>
-                  <p style={{ margin: '6px 0 0', color: '#6b7280' }}>{moduleSummary}</p>
+                  <p style={{ margin: '6px 0 0', color: "var(--muted)" }}>{moduleSummary}</p>
                 </div>
-                <span style={{ background: '#eef2ff', color: '#4338ca', padding: '6px 14px', borderRadius: 999, fontWeight: 600 }}>
+                <span style={{ background: "var(--accent-soft)", color: "var(--accent)", padding: '6px 14px', borderRadius: 999, fontWeight: 600 }}>
                   {modules.length || 0} modules
                 </span>
               </div>
@@ -560,13 +336,13 @@ export default function Enroll() {
                   <div className="spinner-border text-primary" role="status">
                     <span className="visually-hidden">Loading...</span>
                   </div>
-                  <p style={{ marginTop: 12, color: '#6b7280' }}>Fetching modules…</p>
+                  <p style={{ marginTop: 12, color: "var(--muted)" }}>Fetching modules…</p>
                 </div>
               ) : modules.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: 32, color: '#6b7280' }}>No modules available for this course yet.</div>
+                <div style={{ textAlign: 'center', padding: 32, color: "var(--muted)" }}>No modules available for this course yet.</div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                  {modules.map((module, index) => (
+                  <PaginatedList items={modules} pageSize={5} label="modules">{(module, index) => (
                     <div key={module.moduleId} style={{ display: 'flex', gap: 20 }}>
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                         <div
@@ -574,8 +350,8 @@ export default function Enroll() {
                             width: 44,
                             height: 44,
                             borderRadius: '50%',
-                            background: '#eef2ff',
-                            color: '#4338ca',
+                            background: "var(--accent-soft)",
+                            color: "var(--accent)",
                             fontWeight: 700,
                             display: 'flex',
                             alignItems: 'center',
@@ -584,13 +360,13 @@ export default function Enroll() {
                         >
                           {index + 1}
                         </div>
-                        {index < modules.length - 1 && <div style={{ flexGrow: 1, width: 2, background: '#e5e7eb', marginTop: 6 }}></div>}
+                        {index < modules.length - 1 && <div style={{ flexGrow: 1, width: 2, background: "var(--border)", marginTop: 6 }}></div>}
                       </div>
-                      <div style={{ flexGrow: 1, padding: 22, borderRadius: 22, background: '#f5f5ff' }}>
+                      <div style={{ flexGrow: 1, padding: 22, borderRadius: 12, background: '#f5f5ff' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                           <div>
                             <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700 }}>{module.title}</h3>
-                            <p style={{ margin: '6px 0 0', color: '#6b7280' }}>
+                            <p style={{ margin: '6px 0 0', color: "var(--muted)" }}>
                               {courseContents[module.moduleId]?.length || 0}{' '}
                               {courseContents[module.moduleId]?.length === 1 ? 'lesson' : 'lessons'}
                             </p>
@@ -598,10 +374,10 @@ export default function Enroll() {
                           <button
                             style={{
                               border: 'none',
-                              background: '#4338ca',
+                              background: "var(--accent)",
                               color: '#fff',
                               padding: '8px 16px',
-                              borderRadius: 14,
+                              borderRadius: 12,
                               fontWeight: 600,
                               cursor: 'pointer'
                             }}
@@ -619,7 +395,7 @@ export default function Enroll() {
                         {courseContents[module.moduleId] && (
                           <div style={{ marginTop: 16, display: 'grid', gap: 12 }}>
                             {courseContents[module.moduleId].slice(0, 3).map((content) => (
-                              <div key={content.contentId} style={{ display: 'flex', alignItems: 'center', gap: 12, color: '#4b5563' }}>
+                              <div key={content.contentId} style={{ display: 'flex', alignItems: 'center', gap: 12, color: "var(--muted)" }}>
                                 <span
                                   style={{
                                     width: 34,
@@ -630,19 +406,19 @@ export default function Enroll() {
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontWeight: 600,
-                                    color: '#4338ca'
+                                    color: "var(--accent)"
                                   }}
                                 >
                                   {content.contentType === 'VIDEO' ? '▶' : content.contentType === 'QUIZ' ? '❓' : '📄'}
                                 </span>
                                 <div>
                                   <div style={{ fontWeight: 600 }}>{content.title}</div>
-                                  <div style={{ fontSize: 13, color: '#6b7280' }}>{content.contentType}</div>
+                                  <div style={{ fontSize: 13, color: "var(--muted)" }}>{content.contentType}</div>
                                 </div>
                               </div>
                             ))}
                             {courseContents[module.moduleId].length > 3 && (
-                              <div style={{ fontSize: 13, color: '#6b7280' }}>
+                              <div style={{ fontSize: 13, color: "var(--muted)" }}>
                                 + {courseContents[module.moduleId].length - 3} more items
                               </div>
                             )}
@@ -650,7 +426,7 @@ export default function Enroll() {
                         )}
                       </div>
                     </div>
-                  ))}
+                  )}</PaginatedList>
                 </div>
               )}
             </div>
@@ -659,7 +435,7 @@ export default function Enroll() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-            <div style={{ background: '#fff', borderRadius: 28, padding: 28, boxShadow: '0 25px 60px rgba(15,23,42,0.08)' }}>
+            <div style={{ background: '#fff', borderRadius: 12, padding: 28, boxShadow: "var(--shadow-sm)" }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: 18 }}>Course information</h3>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <div>
@@ -676,18 +452,18 @@ export default function Enroll() {
                   <div style={{ fontSize: 12, textTransform: 'uppercase', color: '#94a3b8', letterSpacing: 0.8 }}>Created</div>
                   <div style={{ fontWeight: 600 }}>{createdDate}</div>
                 </div>
-                
+
               </div>
             </div>
 
             {instructor && (
-              <div style={{ background: '#0f172a', color: '#fff', borderRadius: 28, padding: 28, boxShadow: '0 25px 60px rgba(15,23,42,0.35)' }}>
-                <div style={{ fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: '#a5b4fc', marginBottom: 8 }}>Instructor</div>
+              <div className="enroll-instructor" style={{ background: '#0f172a', color: '#fff', borderRadius: 12, padding: 28, boxShadow: "var(--shadow-sm)" }}>
+                <div style={{ fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: "#d4e2cd", marginBottom: 8 }}>Instructor</div>
                 <h3 style={{ margin: 0 }}>{instructor.fullName || instructor.name}</h3>
-                <p style={{ color: '#cbd5f5', marginTop: 12 }}>
+                <p style={{ color: "#dce6d7", marginTop: 12 }}>
                   {instructor.bio || 'Experienced instructor guiding students through practical labs and real-world case studies.'}
                 </p>
-                {instructor.specialization && <p style={{ marginTop: 12, color: '#a5b4fc' }}>{instructor.specialization}</p>}
+                {instructor.specialization && <p style={{ marginTop: 12, color: "#d4e2cd" }}>{instructor.specialization}</p>}
               </div>
             )}
 

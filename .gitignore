@@ -42,3 +42,7 @@ logs/
 # Uploads (optional - uncomment if you don't want to commit uploads)
 # backend/uploads/
 
+
+# Local Python verification artifacts
+__pycache__/
+*.pyc

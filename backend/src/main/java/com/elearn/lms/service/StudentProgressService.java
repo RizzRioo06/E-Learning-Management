@@ -28,6 +28,8 @@ public class StudentProgressService {
     private final CourseRepository courseRepository;
     private final CourseModuleRepository courseModuleRepository;
     private final CourseContentRepository courseContentRepository;
+    private final CompletionPolicy completionPolicy;
+    private final com.elearn.lms.repository.EnrollmentRepository enrollments;
     private final BadgeService badgeService;
     private final CertificateService certificateService;
 
@@ -36,7 +38,9 @@ public class StudentProgressService {
                                  CourseModuleRepository courseModuleRepository,
                                  CourseContentRepository courseContentRepository,
                                  BadgeService badgeService,
-                                 CertificateService certificateService) {
+                                 CertificateService certificateService, CompletionPolicy completionPolicy, com.elearn.lms.repository.EnrollmentRepository enrollments) {
+        this.completionPolicy = completionPolicy;
+        this.enrollments = enrollments;
         this.studentProgressRepository = studentProgressRepository;
         this.courseRepository = courseRepository;
         this.courseModuleRepository = courseModuleRepository;
@@ -50,6 +54,17 @@ public class StudentProgressService {
      */
     @Transactional
     public StudentProgressResponse markContentAsCompleted(@NonNull StudentProgressRequest request) {
+        CourseContent content = courseContentRepository.findById(request.getContentId())
+            .orElseThrow(() -> new IllegalArgumentException("Content not found"));
+        CourseModule module = courseModuleRepository.findById(content.getModuleId()).orElseThrow();
+        if (!java.util.Objects.equals(content.getModuleId(), request.getModuleId())
+            || !java.util.Objects.equals(module.getCourseId(), request.getCourseId())
+            || !enrollments.existsByStudentIdAndCourseId(request.getStudentId(), module.getCourseId())) {
+            throw new IllegalArgumentException("Progress must reference the student's enrolled course and its actual module");
+        }
+        if (!completionPolicy.contentPassed(request.getStudentId(), content)) {
+            throw new IllegalArgumentException("Pass the quiz before marking it complete");
+        }
         // Check if already completed
         if (studentProgressRepository.existsByStudentIdAndContentId(request.getStudentId(), request.getContentId())) {
             throw new RuntimeException("Content already marked as completed");
@@ -93,11 +108,8 @@ public class StudentProgressService {
      * Check if a course is completed and award badges/certificates
      */
     private void checkAndUpdateCourseCompletion(Long studentId, Long courseId) {
-        // Get course progress
-        CourseProgressResponse progress = getCourseProgress(studentId, courseId);
-        
-        // Check if course is completed (100%)
-        if (progress.getProgressPercentage() >= 100.0) {
+        // Derive completion from actual course contents and quiz results.
+        if (completionPolicy.isComplete(studentId, courseId)) {
             // Award completion badge
             badgeService.awardCourseBadge(studentId, courseId);
             
@@ -175,7 +187,7 @@ public class StudentProgressService {
             : 0;
         
         // Check if certificate is eligible and issued
-        boolean certificateEligible = progressPercentage >= 100.0;
+        boolean certificateEligible = completionPolicy.isComplete(studentId, courseId);
         boolean certificateIssued = certificateService.hasCertificate(studentId, courseId);
         
         // Create course progress response

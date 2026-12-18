@@ -1,0 +1,21 @@
+.course-editor { min-width: 0; }
+.course-editor-dialog .app-dialog { max-width: 760px; }
+.course-editor .editor-intro { margin: 6px 0 0; color: var(--muted); font-size: .8rem; }
+.course-editor .editor-fields { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 22px; }
+.course-editor .form-group { margin: 0; min-width: 0; }
+.course-editor .form-group label, .course-editor .thumbnail-field h3 { display: block; font-size: .8rem; font-weight: 650; margin: 0 0 8px; }
+.course-editor .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.course-editor .form-control:not(textarea), .course-editor .form-select { height: 44px; }
+.course-editor textarea { min-height: 110px; resize: vertical; }
+.course-editor .form-hint { color: var(--muted); font-size: .7rem; line-height: 1.5; margin: 7px 0 0; overflow-wrap: anywhere; }
+.course-editor .optional-label, .course-editor .thumbnail-field h3 span { color: var(--muted); font-size: .7rem; font-weight: 400; margin-left: 5px; }
+.course-editor .thumbnail-upload { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: center; border: 1px solid var(--border); border-radius: 7px; padding: 16px; }
+.course-editor .thumbnail-preview { width: 100%; aspect-ratio: 16 / 9; min-width: 0; border: 1px solid var(--border); border-radius: 5px; overflow: hidden; background: var(--surface-muted); }
+.course-editor .thumbnail-preview img { width: 100%; height: 100%; object-fit: cover; }
+.course-editor .thumbnail-preview > div { display: flex; height: 100%; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--muted); font-size: .65rem; }
+.course-editor .thumbnail-file-name { margin: 0; font-size: .8rem; font-weight: 550; overflow-wrap: anywhere; }
+.course-editor .thumbnail-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.course-editor .thumbnail-actions .btn { padding: 8px 10px; font-size: .75rem; min-height: 36px; }
+.course-editor .field-error { margin: 10px 0 0; font-size: .75rem; color: var(--danger); }
+.course-editor .modal-footer { position: sticky; bottom: 0; z-index: 2; }
+@media (max-width: 580px) { .course-editor .editor-grid { grid-template-columns: minmax(0, 1fr); } .course-editor .thumbnail-upload { grid-template-columns: minmax(0, 1fr); gap: 14px; } .course-editor .thumbnail-preview { max-width: 260px; } .course-editor .editor-intro { max-width: 30ch; } .course-editor .modal-footer > .btn { flex: 1; } }

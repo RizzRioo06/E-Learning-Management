@@ -1,13 +1,7 @@
 import React, { useRef } from 'react';
-import { useReactToPrint } from 'react-to-print';
-import 'bootstrap/dist/css/bootstrap.min.css';
 
 const CertificateView = ({ certificate }) => {
   const certificateRef = useRef();
-  
-  const handlePrint = useReactToPrint({
-    content: () => certificateRef.current,
-  });
 
   if (!certificate) {
     return (
@@ -25,13 +19,13 @@ const CertificateView = ({ certificate }) => {
         <h5 className="mb-0">Course Completion Certificate</h5>
         {/* Print button removed, only Download in parent */}
       </div>
-      
+
       <div className="card-body p-4">
-        <div 
-          ref={certificateRef} 
+        <div
+          ref={certificateRef}
           className="certificate-container border border-2 p-5 text-center"
           style={{
-            backgroundImage: 'linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%)',
+            backgroundColor: "var(--surface-muted)",
             borderRadius: '10px',
             position: 'relative',
             overflow: 'hidden'
@@ -42,34 +36,34 @@ const CertificateView = ({ certificate }) => {
             <h2 className="mb-0" style={{ fontFamily: 'serif', color: '#2c3e50' }}>Certificate of Completion</h2>
             <p className="text-muted">This is to certify that</p>
           </div>
-          
+
           {/* Student Name */}
           <h3 className="mb-4" style={{ fontFamily: 'cursive', color: '#2c3e50' }}>
             {certificate.studentName}
           </h3>
-          
+
           {/* Certificate Text */}
           <p className="mb-4">
             has successfully completed the course
           </p>
-          
+
           {/* Course Title */}
           <h4 className="mb-4" style={{ fontFamily: 'serif', color: '#2c3e50' }}>
             "{certificate.courseTitle}"
           </h4>
-          
+
           {/* Issue Date */}
           <p className="mb-4">
             Issued on {new Date(certificate.issueDate).toLocaleDateString()}
           </p>
-          
+
           {/* Instructor and Platform (moved into signature area below) */}
 
           {/* Certificate ID */}
           <div className="certificate-id mb-4">
             <small className="text-muted">Certificate ID: {certificate.uniqueCode}</small>
           </div>
-          
+
           {/* Signature */}
           <div className="row mt-5">
             <div className="col-6 text-center">
@@ -83,10 +77,10 @@ const CertificateView = ({ certificate }) => {
               <p style={{ marginTop: 8, color: '#6c757d' }}>Platform</p>
             </div>
           </div>
-          
+
           {/* Watermark */}
-          <div 
-            className="watermark" 
+          <div
+            className="watermark"
             style={{
               position: 'absolute',
               top: '50%',
@@ -104,7 +98,7 @@ const CertificateView = ({ certificate }) => {
           </div>
         </div>
       </div>
-      
+
       <div className="card-footer bg-light">
         <div className="d-flex justify-content-between align-items-center">
             <small className="text-muted" style={{ display: 'block', overflowWrap: 'anywhere' }}>

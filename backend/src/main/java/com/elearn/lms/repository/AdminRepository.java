@@ -8,6 +8,10 @@ import java.util.Optional;
 
 @Repository
 public interface AdminRepository extends JpaRepository<Admin, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select a from Admin a order by a.adminId")
+    java.util.List<Admin> lockForScopeUpdate();
+
 
     Optional<Admin> findByEmail(String email);
 

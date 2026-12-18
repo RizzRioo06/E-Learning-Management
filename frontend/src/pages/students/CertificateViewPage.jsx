@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import CertificateView from '../../components/CertificateView';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { progressAPI, certificateAPI } from '../../services/api.js';
+import { useToast } from '../../state/ToastContext';
 
 const CertificateViewPage = () => {
   const { id } = useParams();
+  const toast = useToast();
+  const [downloading, setDownloading] = useState(false);
   const navigate = useNavigate();
   const [certificate, setCertificate] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,24 +19,24 @@ const CertificateViewPage = () => {
     try {
       setLoading(true);
       setError(null);
-      
+
       // Get user data from localStorage
       const userData = localStorage.getItem('user');
       if (!userData) {
         throw new Error('Please log in to view your certificate');
       }
-      
+
       const user = JSON.parse(userData);
       if (!user.studentId) {
         throw new Error('Student information not found');
       }
-      
+
       // First check if the course is completed
       try {
         const progressData = await progressAPI.getStudentProgress(id, user.studentId);
         console.log('Progress data for certificate:', progressData);
         setCourseProgress(progressData);
-        
+
         // If course is not completed, show error
         if (!progressData || progressData.progressPercentage < 100) {
           throw new Error('You need to complete the course before viewing the certificate');
@@ -45,12 +45,12 @@ const CertificateViewPage = () => {
         console.error('Error checking course progress:', progressErr);
         throw new Error('Unable to verify course completion status');
       }
-      
+
       // Try to fetch existing certificate
       try {
         const existingCertificate = await certificateAPI.getCertificateByCourseAndStudent(id, user.studentId);
         console.log('Existing certificate check:', existingCertificate);
-        
+
         if (existingCertificate) {
           console.log('Found existing certificate:', existingCertificate);
           setCertificate(existingCertificate);
@@ -59,7 +59,7 @@ const CertificateViewPage = () => {
       } catch (certErr) {
         console.error('Error fetching existing certificate:', certErr);
       }
-      
+
       // If no certificate exists, try to generate one
       setGeneratingCertificate(true);
       try {
@@ -109,8 +109,8 @@ const CertificateViewPage = () => {
           <p>{error}</p>
           <hr />
           <div className="d-flex gap-2">
-            <button 
-              className="btn btn-warning" 
+            <button
+              className="btn btn-warning"
               onClick={() => {
                 setError(null);
                 setLoading(true);
@@ -130,23 +130,25 @@ const CertificateViewPage = () => {
 
   // Download certificate as PDF using html2canvas and jsPDF
   const downloadCertificate = async () => {
-    const certElem = document.querySelector('.certificate-container');
-    if (!certElem) {
-      alert('Certificate view not found.');
-      return;
-    }
-    const canvas = await html2canvas(certElem, { scale: 2 });
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [certElem.offsetWidth, certElem.offsetHeight] });
-    pdf.addImage(imgData, 'PNG', 0, 0, certElem.offsetWidth, certElem.offsetHeight);
-    const safeTitle = (certificate?.courseTitle || 'certificate').replace(/[^a-z0-9]+/gi,'-').toLowerCase();
-    pdf.save(`${safeTitle}-certificate.pdf`);
+    setDownloading(true);
+    try {
+      const certElem = document.querySelector('.certificate-container');
+      if (!certElem) throw new Error('The certificate is not ready yet. Please try again.');
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
+      const canvas = await html2canvas(certElem, { scale: 2 });
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [certElem.offsetWidth, certElem.offsetHeight] });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, certElem.offsetWidth, certElem.offsetHeight);
+      const safeTitle = (certificate?.courseTitle || 'certificate').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+      pdf.save(`${safeTitle}-certificate.pdf`);
+    } catch {
+      toast.add('We couldn’t download the certificate. Please try again.', { type: 'error' });
+    } finally { setDownloading(false); }
   };
 
   return (
     <div className="container py-5">
       <div className="row mb-4">
-        <div className="col-12 d-flex justify-content-between align-items-center">
+        <div className="col-12 page-heading">
           <div>
             <Link to="/accomplishments" className="btn btn-outline-secondary mb-3">
               &larr; Back to Accomplishments
@@ -156,8 +158,8 @@ const CertificateViewPage = () => {
               Congratulations on completing the course!
             </p>
           </div>
-          <button className="btn btn-primary" onClick={downloadCertificate} disabled={!certificate}>
-            Download Certificate
+          <button className="btn btn-primary" onClick={downloadCertificate} disabled={!certificate || downloading}>
+            {downloading ? "Preparing PDF…" : "Download certificate"}
           </button>
         </div>
       </div>

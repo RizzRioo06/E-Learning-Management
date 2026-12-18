@@ -1,7 +1,7 @@
 export default function DetailSection({ label, children, className = '' }) {
   return (
     <div className={`detail-section ${className}`}>
-      <label className="form-label detail-label">{label}</label>
+      <h3 className="detail-label">{label.replace(/^\d+\.\s*/, "")}</h3>
       {children}
     </div>
   )

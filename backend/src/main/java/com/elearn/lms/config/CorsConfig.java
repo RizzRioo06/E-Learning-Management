@@ -7,17 +7,16 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.Arrays;
-import java.util.List;
 
 @Configuration
 public class CorsConfig {
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(@org.springframework.beans.factory.annotation.Value("${app.cors.allowed-origins}") String origins) {
         CorsConfiguration configuration = new CorsConfiguration();
         
-		// Allow all origins (pattern-based, will echo back concrete origin)
-		configuration.setAllowedOriginPatterns(List.of("*"));
+		// Only the configured frontend origins may call the API from a browser.
+		configuration.setAllowedOrigins(Arrays.stream(origins.split(",")).map(String::trim).toList());
         
         // Allow all HTTP methods
 		configuration.setAllowedMethods(Arrays.asList(

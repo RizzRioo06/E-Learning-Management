@@ -4,6 +4,27 @@ This guide explains how to run the **E-Learning Management System** on your own 
 
 For architecture, features, and API tables, see the main [README.md](README.md).
 
+For the separate recruiter sandbox with public admin/teacher/student logins and sample courses, see [PORTFOLIO_DEMO.md](PORTFOLIO_DEMO.md). Start it with `sh demo.sh start`.
+
+## Quick backend startup (Docker Desktop)
+
+From the repository root on macOS/Linux:
+
+```sh
+sh backend/run-local.sh
+```
+
+This builds and starts the Spring Boot API and MySQL, generates private local JWT/admin credentials if missing, and waits for both services to become healthy. Java and Maven are supplied by Docker. The API is available at **http://localhost:8080**, with a health check at **http://localhost:8080/health**. First-admin credentials are saved in the ignored `backend/.env.local` file. Existing admins are not reset.
+
+To stop services while keeping the database and uploads:
+
+```sh
+docker compose stop backend mysql
+```
+
+For the existing frontend, use the unchanged instructions in section 5. The Docker launcher starts the backend and database only.
+
+
 ---
 
 ## 1. What to install first
@@ -50,19 +71,7 @@ The repo includes **`docker-compose.yml`** with MySQL preconfigured to match the
 
 **Optional — phpMyAdmin:** from the same folder, run `docker compose up -d` to also start phpMyAdmin at [http://localhost:8081](http://localhost:8081) (login: **root** / **root**).
 
-**Optional — load SQL schema:** if you want the tables exactly as in the repo script (requires a `mysql` client on your PATH):
-
-```powershell
-# Windows (PowerShell), from project root
-Get-Content backend\database\lms_schema.sql | mysql -h 127.0.0.1 -P 3306 -u lms_user -plms_password lms_elearn_db
-```
-
-```bash
-# macOS / Linux, from project root
-mysql -h 127.0.0.1 -P 3306 -u lms_user -plms_password lms_elearn_db < backend/database/lms_schema.sql
-```
-
-If you skip this step, Hibernate can still create/update tables (`spring.jpa.hibernate.ddl-auto=update`), but the SQL file is the documented baseline.
+Hibernate creates/updates the application tables during startup. The legacy `backend/database/lms_schema.sql` file drops tables and includes outdated sample records; do not use it to initialize an existing database. For supported sample data and public demo accounts, use [the isolated portfolio demo](PORTFOLIO_DEMO.md).
 
 ---
 
@@ -73,7 +82,7 @@ If you skip this step, Hibernate can still create/update tables (`spring.jpa.hib
 The file **`backend/.env.local`** is **not** committed to Git (it is ignored for safety). You must create it on each machine.
 
 1. Create **`backend/.env.local`**.
-2. Paste and adjust the following (passwords must match your MySQL user):
+2. Preserve the secret if `backend/run-local.sh` already generated this file. For manual setup, generate a secret with `openssl rand -base64 48` and paste it into `app.jwt.secret` below. Adjust the database settings to match your MySQL user:
 
 ```properties
 spring.datasource.url=jdbc:mysql://localhost:3306/lms_elearn_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
@@ -82,7 +91,7 @@ spring.datasource.password=lms_password
 
 server.port=8080
 
-app.jwt.secret=ZmFrZV9qb3Nlc19zZWNyZXRfMzJieXRlc19iYXNlNjQ=
+app.jwt.secret=PASTE_A_NEW_BASE64_SECRET_HERE
 app.jwt.expirationMs=86400000
 
 file.upload-dir=./uploads/course-content

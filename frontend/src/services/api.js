@@ -1,4 +1,5 @@
-import apiClient from "../api/apiClient"; // adjust import path
+import apiClient from "../api/apiClient";
+import { courseFileUrl } from "../api/urls.js";
 
 const endpoint = (path) => path; // helper, optional
 
@@ -71,7 +72,7 @@ export const courseContentAPI = {
   },
 
   getFileUrl: (contentType, fileName) =>
-    `${apiClient.defaults.baseURL}/course-contents/files/${contentType}/${fileName}`,
+    courseFileUrl(apiClient.defaults.baseURL, fileName == null ? contentType : `${contentType}/${fileName}`),
 };
 
 /* ---------------------- ENROLLMENT API ---------------------- */
@@ -93,6 +94,7 @@ export const enrollmentAPI = {
 
 /* ---------------------- OTHER API GROUPS ---------------------- */
 export const categoryAPI = {
+  createCategory: (name) => apiClient.post("/categories", { name }).then(response => response.data.data),
   getAllCategories: () =>
     apiClient.get("/categories").then((r) => r.data.data || []),
 };

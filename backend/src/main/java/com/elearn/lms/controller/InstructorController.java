@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.InstructorSignupRequest;
 import com.elearn.lms.dto.InstructorUpdateRequest;
 import com.elearn.lms.entity.Instructor;
@@ -16,9 +18,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/instructors")
-@CrossOrigin(origins = "*")
 public class InstructorController {
 
     private static final Logger logger = LoggerFactory.getLogger(InstructorController.class);
@@ -29,12 +31,14 @@ public class InstructorController {
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public List<Instructor> list() { 
         logger.info("Fetching all instructors");
         return instructorService.findAll(); 
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public Instructor get(@PathVariable Long id) { 
         logger.info("Fetching instructor with ID: {}", id);
         return instructorService.findByIdOrThrow(id); 
@@ -55,6 +59,7 @@ public class InstructorController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@access.self('INSTRUCTOR', #id)")
     public ResponseEntity<?> update(@PathVariable Long id, @Valid @RequestBody InstructorUpdateRequest request) {
         logger.info("Updating instructor with ID: {}", id);
         try {

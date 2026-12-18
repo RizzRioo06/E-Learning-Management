@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.CourseModuleRequest;
 import com.elearn.lms.dto.CourseModuleResponse;
 import com.elearn.lms.dto.CourseModuleWithContentsRequest;
@@ -15,15 +17,16 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/course-modules")
-@CrossOrigin(origins = "*")
 public class CourseModuleController {
 
 	@Autowired
 	private CourseModuleService courseModuleService;
 
 	@PostMapping
+	@PreAuthorize("@access.manageCourse(#request.courseId)")
 	public ResponseEntity<?> createModule(@RequestBody CourseModuleRequest request) {
 		try {
 			CourseModuleResponse module = courseModuleService.createModule(request);
@@ -41,6 +44,7 @@ public class CourseModuleController {
 	}
 
 	@PostMapping("/with-contents")
+	@PreAuthorize("@access.manageCourse(#request.courseId)")
 	public ResponseEntity<?> createModuleWithContents(@RequestBody CourseModuleWithContentsRequest request) {
 		try {
 			CourseModuleWithContentsResponse module = courseModuleService.createModuleWithContents(request);
@@ -75,6 +79,7 @@ public class CourseModuleController {
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("@access.readModule(#id)")
 	public ResponseEntity<?> getModuleById(@PathVariable @NonNull Long id) {
 		try {
 			CourseModuleWithContentsResponse module = courseModuleService.getModuleById(id);
@@ -91,6 +96,7 @@ public class CourseModuleController {
 	}
 
 	@GetMapping("/course/{courseId}")
+	@PreAuthorize("@access.learnCourse(#courseId)")
 	public ResponseEntity<?> getModulesByCourseId(@PathVariable @NonNull Long courseId) {
 		try {
 			List<CourseModuleWithContentsResponse> modules = courseModuleService.getModulesByCourseId(courseId);
@@ -108,6 +114,7 @@ public class CourseModuleController {
 	}
 
 	@PutMapping("/{id}")
+	@PreAuthorize("@access.manageModule(#id) and (#request.courseId == null or @access.manageCourse(#request.courseId))")
 	public ResponseEntity<?> updateModule(@PathVariable @NonNull Long id, @RequestBody @NonNull CourseModuleRequest request) {
 		try {
 			CourseModuleResponse module = courseModuleService.updateModule(id, request);
@@ -125,6 +132,7 @@ public class CourseModuleController {
 	}
 
 	@DeleteMapping("/{id}")
+	@PreAuthorize("@access.manageModule(#id)")
 	public ResponseEntity<?> deleteModule(@PathVariable @NonNull Long id) {
 		try {
 			courseModuleService.deleteModule(id);

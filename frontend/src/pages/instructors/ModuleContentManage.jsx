@@ -1,14 +1,24 @@
-import { useEffect, useState } from 'react'
+import SearchField from '../../components/SearchField';
+import PaginatedList from '../../components/PaginatedList';
+import CloseButton from '../../components/CloseButton';
+import useDialog from '../../hooks/useDialog';
+import Icon from '../../components/Icon';
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import apiClient from '../../api/apiClient'
 import QuizModal from '../../components/QuizModal'
 import { useToast } from '../../state/ToastContext.jsx'
+import { useAuth } from '../../state/AuthContext';
+import { adminCapabilities } from '../../utils/adminPermissions';
 import '../styles/InstructorDashboard.css'
 
 export default function ModuleContentManage() {
+  const [search, setSearch] = useState('');
   const { courseId, moduleId } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
+  const { admin } = useAuth();
+  const canEdit = !admin || adminCapabilities(admin.permissions).manageContent;
 
   const [module, setModule] = useState(null)
   const [contents, setContents] = useState([])
@@ -21,34 +31,36 @@ export default function ModuleContentManage() {
   const [showQuizModal, setShowQuizModal] = useState(false)
   const [selectedContentForQuiz, setSelectedContentForQuiz] = useState(null)
 
-  useEffect(() => {
-    fetchModuleAndContents()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moduleId])
-
-  const fetchModuleAndContents = async () => {
+  const fetchModuleAndContents = useCallback(async (signal) => {
     setLoading(true)
     setError('')
     try {
-      const token = localStorage.getItem('token')
       const [modRes, contRes] = await Promise.all([
-        apiClient.get(`/course-modules/${moduleId}`, { headers: { Authorization: `Bearer ${token}` } }),
-        apiClient.get(`/course-contents/module/${moduleId}`, { headers: { Authorization: `Bearer ${token}` } })
+        apiClient.get(`/course-modules/${moduleId}`, { signal }),
+        apiClient.get(`/course-contents/module/${moduleId}`, { signal })
       ])
-      const modData = modRes.data.data || modRes.data
+      if (signal?.aborted) return;
+      const modData = modRes.data.data || modRes.data;
+      if (String(modData.courseId) !== String(courseId)) throw new Error('This module does not belong to this course.');
       setModule(modData)
       setContents(contRes.data.data || contRes.data || [])
     } catch (e) {
-      setError(e.response?.data?.message || e.message)
+      if (!signal?.aborted) setError(e.response?.data?.message || e.message)
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
-  }
+  }, [moduleId, courseId]);
+  useEffect(() => {
+    const controller = new AbortController();
+    setSearch('');
+    fetchModuleAndContents(controller.signal);
+    return () => controller.abort();
+  }, [fetchModuleAndContents]);
 
   const handleDeleteContent = async (contentId) => {
     if (!confirm('Delete this content?')) return
     try {
-      const token = localStorage.getItem('token')
+      const token = (localStorage.getItem('auth.token') || localStorage.getItem('token'))
       await apiClient.delete(`/course-contents/${contentId}`, { headers: { Authorization: `Bearer ${token}` } })
       await fetchModuleAndContents()
       toast.add('Content deleted successfully')
@@ -89,7 +101,7 @@ export default function ModuleContentManage() {
     <div className="course-manage-page">
       <div className="course-manage-container">
         <div className="manage-top-bar">
-          <button className="btn-secondary" onClick={handleBack}>← Back to Course</button>
+          <button className="btn-secondary" onClick={handleBack}>Back to course</button>
           <div className="manage-top-info">
             <h1>{module.title}</h1>
             <p>Manage contents for this module</p>
@@ -97,7 +109,7 @@ export default function ModuleContentManage() {
           <span className="status-badge published">Module #{module.moduleId}</span>
         </div>
 
-        <div className="course-manage-card" style={{ minHeight: '650px' }}>
+        <div className="course-manage-card">
           <div className="course-section">
             <div className="section-header">
               <div>
@@ -111,18 +123,18 @@ export default function ModuleContentManage() {
           <div className="course-section">
             <div className="section-header">
               <h3>Contents ({contents.length})</h3>
-              <div className="content-type-selector">
+              {canEdit && <div className="content-type-selector">
                 <select
                   value={contentType}
                   onChange={(e) => setContentType(e.target.value)}
-                  className="content-type-select"
+                  className="content-type-select" aria-label="Lesson type"
                 >
                   <option value="VIDEO">Video</option>
                   <option value="READING">Reading</option>
                   <option value="QUIZ">Quiz</option>
                 </select>
-                <button className="btn-primary" onClick={() => setShowCreateContent(true)}>+ Add {contentType}</button>
-              </div>
+                <button className="btn-primary" onClick={() => setShowCreateContent(true)}><Icon name="plus" size={17}/>Add {contentType.toLowerCase()}</button>
+              </div>}
             </div>
 
             {contents.length === 0 ? (
@@ -131,11 +143,12 @@ export default function ModuleContentManage() {
               </div>
             ) : (
               <div className="contents-list">
-                {contents.map((content, index) => (
+                <SearchField value={search} onChange={setSearch} label="Search lessons"/>
+                <PaginatedList items={contents.filter(item => `${item.title} ${item.description || ''}`.toLowerCase().includes(search.toLowerCase()))} resetKey={search} emptyMessage="No matching lessons" pageSize={5} label="lessons">{(content) => (
                   <ContentItem
                     key={content.contentId}
                     content={content}
-                    index={index}
+                    canEdit={canEdit}
                     onDelete={() => handleDeleteContent(content.contentId)}
                     onCreateQuiz={() => {
                       setSelectedContentForQuiz(content)
@@ -143,11 +156,11 @@ export default function ModuleContentManage() {
                     }}
                     onEdit={() => {
                       setEditingContent(content)
-                      setContentType(content.contentType === 'Video' ? 'VIDEO' : content.contentType === 'Reading' ? 'READING' : 'QUIZ')
+                      setContentType(String(content.contentType).toUpperCase())
                       setShowCreateContent(true)
                     }}
                   />
-                ))}
+                )}</PaginatedList>
               </div>
             )}
           </div>
@@ -167,7 +180,7 @@ export default function ModuleContentManage() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 1000,
-                backdropFilter: 'blur(4px)',  
+                backdropFilter: "none",
               }}
             >
               <CreateContentForm
@@ -206,43 +219,44 @@ export default function ModuleContentManage() {
   )
 }
 
-function ContentItem({ content, index, onDelete, onCreateQuiz, onEdit }) {
+function ContentItem({ content, canEdit, onDelete, onCreateQuiz, onEdit }) {
   const getIcon = () => {
     switch (content.contentType) {
       case 'Video':
       case 'VIDEO':
-        return '🎥'
+        return 'play'
       case 'Reading':
       case 'READING':
-        return '📄'
+        return 'file'
       case 'Quiz':
       case 'QUIZ':
-        return '❓'
+        return 'award'
       default:
-        return '📌'
+        return 'file'
     }
   }
 
   return (
     <div className="content-item">
-      <span className="content-icon">{getIcon()}</span>
+      <span className="content-icon"><Icon name={getIcon()}/></span>
       <div className="content-info">
         <h5>{content.title}</h5>
         <span className="content-type">{content.contentType}</span>
         {content.contentUrl && <small className="content-url">{content.contentUrl}</small>}
       </div>
-      <div className="content-actions">
+      {canEdit && <div className="content-actions">
         {(content.contentType === 'Quiz' || content.contentType === 'QUIZ') && (
           <button className="btn-secondary small" onClick={onCreateQuiz} title="Create/Edit Quiz">Manage</button>
         )}
-        <button className="btn-secondary small" onClick={onEdit} title="Edit Content" style={{ marginLeft: 8 }}>✏️ Edit</button>
-        <button className="btn-icon" onClick={onDelete}>🗑️</button>
-      </div>
+        <button className="btn-secondary small" onClick={onEdit} title="Edit Content" ><Icon name="edit" size={16}/>Edit</button>
+        <button className="btn-icon" aria-label={`Delete lesson ${content.title}`} onClick={onDelete}><Icon name="trash" size={17}/></button>
+      </div>}
     </div>
   )
 }
 
 function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingContent }) {
+  const dialogRef = useDialog(true, onClose);
   const [formData, setFormData] = useState({
     title: '',
     type: contentType,
@@ -269,7 +283,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
     if (editingContent) {
       setFormData({
         title: editingContent.title || '',
-        type: editingContent.contentType === 'Video' ? 'VIDEO' : editingContent.contentType === 'Reading' ? 'READING' : 'QUIZ',
+        type: String(editingContent.contentType).toUpperCase(),
         videoUrl: editingContent.contentUrl || '',
         readingContent: editingContent.contentUrl || '',
       })
@@ -289,7 +303,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
       setDocumentFile(null)
       setUploadError('')
     }
-  }, [editingContent])
+  }, [editingContent, contentType])
 
   const handleFileChange = (e) => {
     const file = e.target.files[0]
@@ -342,7 +356,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
     setUploadError('')
 
     try {
-      const token = localStorage.getItem('token')
+      const token = (localStorage.getItem('auth.token') || localStorage.getItem('token'))
 
       // If editing existing content
       if (editingContent) {
@@ -449,12 +463,12 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
 
   return (
     <div
-      className="modal-content large"
+      ref={dialogRef} role="dialog" aria-modal="true" aria-label="Content editor" tabIndex={-1} className="modal-content large"
       onClick={(e) => e.stopPropagation()}
       style={{
         backgroundColor: 'white',
         borderRadius: '12px',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+        boxShadow: "var(--shadow-sm)",
         width: '90%',
         maxWidth: '760px',
         maxHeight: '90vh',
@@ -466,11 +480,11 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
         className="modal-header"
         style={{
           padding: '20px 24px',
-          borderBottom: '1px solid #e5e7eb',
+          borderBottom: "1px solid var(--border)",
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+          background: "var(--accent)"
         }}
       >
         <h3
@@ -481,28 +495,9 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
             color: 'white'
           }}
         >
-          {editingContent ? '✏️ Edit Content' : '➕ Add Content'}
+          {editingContent ? 'Edit lesson' : 'Add lesson'}
         </h3>
-        <button
-          className="modal-close"
-          onClick={onClose}
-          style={{
-            border: 'none',
-            background: 'rgba(255,255,255,0.2)',
-            color: 'white',
-            fontSize: 24,
-            width: 40,
-            height: 40,
-            borderRadius: '50%',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'all 0.2s'
-          }}
-        >
-          ×
-        </button>
+        <CloseButton aria-label="Close dialog" onClick={onClose}/>
       </div>
 
       <form onSubmit={handleSubmit} className="modal-form" style={{ padding: 24 }}>
@@ -516,8 +511,8 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
             <div className="form-group">
               <label>Upload Method</label>
               <div className="upload-type-tabs">
-                <button type="button" className={`upload-tab ${uploadType === 'url' ? 'active' : ''}`} onClick={() => { setUploadType('url'); setVideoFile(null); setUploadError('') }}>🔗 Video URL</button>
-                <button type="button" className={`upload-tab ${uploadType === 'file' ? 'active' : ''}`} onClick={() => { setUploadType('file'); setFormData((f) => ({ ...f, videoUrl: '' })); setUploadError('') }}>📁 Upload File</button>
+                <button type="button" className={`upload-tab ${uploadType === 'url' ? 'active' : ''}`} onClick={() => { setUploadType('url'); setVideoFile(null); setUploadError('') }}><Icon name="play" size={17}/>Video URL</button>
+                <button type="button" className={`upload-tab ${uploadType === 'file' ? 'active' : ''}`} onClick={() => { setUploadType('file'); setFormData((f) => ({ ...f, videoUrl: '' })); setUploadError('') }}><Icon name="upload" size={17}/>Upload file</button>
               </div>
             </div>
 
@@ -533,7 +528,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                 <input type="file" accept="video/mp4,video/avi,video/mov,video/mkv,video/webm" onChange={handleFileChange} className="file-input" />
                 {videoFile && (
                   <div className="file-info">
-                    <span>📹 {videoFile.name}</span>
+                    <span><Icon name="play"/>{videoFile.name}</span>
                     <span className="file-size">{(videoFile.size / (1024 * 1024)).toFixed(2)} MB</span>
                   </div>
                 )}
@@ -557,7 +552,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     setUploadError('')
                   }}
                 >
-                  📄 Upload Document
+                  <Icon name="file"/> Upload Document
                 </button>
                 <button
                   type="button"
@@ -568,7 +563,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     setUploadError('')
                   }}
                 >
-                  ✍️ Write Text
+                  <Icon name="edit" size={17}/>Write text
                 </button>
               </div>
             </div>
@@ -584,7 +579,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                 <input type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleDocumentFileChange} className="file-input" />
                 {documentFile && (
                   <div className="file-info">
-                    <span>📄 {documentFile.name}</span>
+                    <span><Icon name="file"/> {documentFile.name}</span>
                     <span className="file-size">{(documentFile.size / (1024 * 1024)).toFixed(2)} MB</span>
                   </div>
                 )}
@@ -597,14 +592,14 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
         {contentType === 'QUIZ' && (
           <div className="form-group">
             <div className="info-banner">
-              <p className="title">ℹ️ Quiz Content Created</p>
-              <p className="desc">After creating this quiz content, click the "✏️ Quiz" button to add questions and create the actual quiz.</p>
+              <p className="title">Quiz lesson</p>
+              <p className="desc">After saving this lesson, choose Manage to add quiz questions.</p>
             </div>
             <small className="muted-text">Note: You only need to provide a title. The quiz questions will be added using the Quiz editor.</small>
           </div>
         )}
 
-        {uploadError && <div className="error-message">⚠️ {uploadError}</div>}
+        {uploadError && <div className="error-message"><Icon name="alert"/> {uploadError}</div>}
 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>

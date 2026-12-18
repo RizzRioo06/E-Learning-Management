@@ -1,64 +1,49 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import "./index.css";
-import App from "./App.jsx";
-import AdminLogin from "./pages/admin/AdminLogin.jsx";
-import StudentSignIn from "./pages/students/StudentSignIn.jsx";
-import StudentSignUp from "./pages/students/StudentSignUp.jsx";
-import InstructorSignIn from "./pages/instructors/InstructorSignIn.jsx";
-import InstructorSignUp from "./pages/instructors/InstructorSignUp.jsx";
-import InstructorDashboard from "./pages/instructors/InstructorDashboard.jsx";
-import CourseManage from "./pages/instructors/CourseManage.jsx";
-import ModuleContentManage from "./pages/instructors/ModuleContentManage.jsx";
-import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
-import StudentHome from "./pages/students/StudentHome.jsx";
-import Enroll from "./pages/students/Enroll.jsx";
-import CoursePlayer from "./pages/instructors/CoursePlayer.jsx";
-import MyCourses from "./pages/students/MyCourses.jsx";
-import Accomplishments from "./pages/students/Accomplishments.jsx";
-import CertificateViewPage from "./pages/students/CertificateViewPage.jsx";
-import VerifyCertificate from "./pages/students/VerifyCertificate.jsx";
+import "bootstrap/dist/css/bootstrap.min.css";
 import { AuthProvider } from "./state/AuthContext.jsx";
-import ForgotPassword from "./pages/ForgotPassword.jsx";
-import ResetPassword from "./pages/ResetPassword.jsx";
-import StudentSettings from "./pages/students/StudentSettings.jsx";
-import InstructorSettings from "./pages/instructors/InstructorSettings.jsx";
 import { ToastProvider } from "./state/ToastContext.jsx";
 
-const router = createBrowserRouter([
-  { path: "/", element: <StudentHome /> },
-  { path: "/admin/login", element: <AdminLogin /> },
-  { path: "/student/signin", element: <StudentSignIn /> },
-  { path: "/student/signup", element: <StudentSignUp /> },
-  { path: "/instructor/signin", element: <InstructorSignIn /> },
-  { path: "/instructor/signup", element: <InstructorSignUp /> },
-  { path: "/instructor/dashboard", element: <InstructorDashboard /> },
-  { path: "/instructor/course/:courseId", element: <CourseManage /> },
+import AppFrame from "./components/AppFrame";
+import PageError from "./components/PageError";
+import "./index.css";
+import "./styles/workspace.css";
+import "./styles/learning.css";
+
+const router = createBrowserRouter([{ element: <AppFrame/>, errorElement: <PageError/>, children: [
+  { path: "/", lazy: async () => ({ Component: (await import("./pages/students/StudentHome.jsx")).default }) },
+  { path: "/admin/login", lazy: async () => ({ Component: (await import("./pages/admin/AdminLogin.jsx")).default }) },
+  { path: "/student/signin", lazy: async () => ({ Component: (await import("./pages/students/StudentSignIn.jsx")).default }) },
+  { path: "/student/signup", lazy: async () => ({ Component: (await import("./pages/students/StudentSignUp.jsx")).default }) },
+  { path: "/instructor/signin", lazy: async () => ({ Component: (await import("./pages/instructors/InstructorSignIn.jsx")).default }) },
+  { path: "/instructor/signup", lazy: async () => ({ Component: (await import("./pages/instructors/InstructorSignUp.jsx")).default }) },
+  { path: "/instructor/dashboard", lazy: async () => ({ Component: (await import("./pages/instructors/InstructorDashboard.jsx")).default }) },
+  { path: "/instructor/course/:courseId", lazy: async () => ({ Component: (await import("./pages/instructors/CourseManage.jsx")).default }) },
   {
     path: "/instructor/course/:courseId/module/:moduleId",
-    element: <ModuleContentManage />,
+    lazy: async () => ({ Component: (await import("./pages/instructors/ModuleContentManage.jsx")).default }),
   },
-  { path: "/admin", element: <AdminDashboard /> },
-  { path: "/enroll/:id", element: <Enroll /> },
-  { path: "/course-player/:id", element: <CoursePlayer /> },
-  { path: "/my-courses", element: <MyCourses /> },
-  { path: "/accomplishments", element: <Accomplishments /> },
-  { path: "/student/settings", element: <StudentSettings /> },
-  { path: "/instructor/settings", element: <InstructorSettings /> },
-  { path: "/forgot-password", element: <ForgotPassword /> },
-  { path: "/reset-password", element: <ResetPassword /> },
-  { path: "/certificate/:id", element: <CertificateViewPage /> },
-  { path: "/verify-certificate/:code", element: <VerifyCertificate /> },
-  { path: "/verify-certificate", element: <VerifyCertificate /> },
-  { path: "/app", element: <App /> },
-]);
+  { path: "/admin", lazy: async () => ({ Component: (await import("./pages/admin/AdminDashboard.jsx")).default }) },
+  { path: "/enroll/:id", lazy: async () => ({ Component: (await import("./pages/students/Enroll.jsx")).default }) },
+  { path: "/course-player/:id", lazy: async () => ({ Component: (await import("./pages/instructors/CoursePlayer.jsx")).default }) },
+  { path: "/my-courses", lazy: async () => ({ Component: (await import("./pages/students/MyCourses.jsx")).default }) },
+  { path: "/accomplishments", lazy: async () => ({ Component: (await import("./pages/students/Accomplishments.jsx")).default }) },
+  { path: "/student/settings", lazy: async () => ({ Component: (await import("./pages/students/StudentSettings.jsx")).default }) },
+  { path: "/instructor/settings", lazy: async () => ({ Component: (await import("./pages/instructors/InstructorSettings.jsx")).default }) },
+  { path: "/forgot-password", lazy: async () => ({ Component: (await import("./pages/ForgotPassword.jsx")).default }) },
+  { path: "/reset-password", lazy: async () => ({ Component: (await import("./pages/ResetPassword.jsx")).default }) },
+  { path: "/certificate/:id", lazy: async () => ({ Component: (await import("./pages/students/CertificateViewPage.jsx")).default }) },
+  { path: "/verify-certificate/:code", lazy: async () => ({ Component: (await import("./pages/students/VerifyCertificate.jsx")).default }) },
+  { path: "/verify-certificate", lazy: async () => ({ Component: (await import("./pages/students/VerifyCertificate.jsx")).default }) },
+  { path: "/app", lazy: async () => ({ Component: (await import("./App.jsx")).default }) },
+]}]);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <AuthProvider>
       <ToastProvider>
-        <RouterProvider router={router} />
+        <RouterProvider router={router} future={{ v7_startTransition: true }} fallbackElement={<div className="route-loading" role="status"><span className="spinner-border spinner-border-sm"/>Loading LearnHub…</div>} />
       </ToastProvider>
     </AuthProvider>
   </StrictMode>

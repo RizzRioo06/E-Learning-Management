@@ -78,3 +78,6 @@ docker-compose.override.yml
 
 ### IDE ###
 .windsurf/
+
+# Temporary files used while generating demo configuration
+.env.demo.local.*

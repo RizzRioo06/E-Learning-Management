@@ -25,9 +25,12 @@ public class BadgeService {
     private final UserBadgeRepository userBadgeRepository;
     private final CourseRepository courseRepository;
 
+    private final CompletionPolicy completionPolicy;
+
     public BadgeService(BadgeRepository badgeRepository, 
                        UserBadgeRepository userBadgeRepository,
-                       CourseRepository courseRepository) {
+                       CourseRepository courseRepository, CompletionPolicy completionPolicy) {
+        this.completionPolicy = completionPolicy;
         this.badgeRepository = badgeRepository;
         this.userBadgeRepository = userBadgeRepository;
         this.courseRepository = courseRepository;
@@ -70,6 +73,7 @@ public class BadgeService {
      */
     @Transactional
     public UserBadgeResponse awardCourseBadge(@NonNull Long studentId, @NonNull Long courseId) {
+        completionPolicy.requireComplete(studentId, courseId);
         // Get course details
         Course course = courseRepository.findById(courseId)
             .orElseThrow(() -> new RuntimeException("Course not found with id: " + courseId));

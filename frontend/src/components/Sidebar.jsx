@@ -7,7 +7,7 @@ export default function Sidebar({ active, onSelect }) {
       { id: 'courses', label: 'Courses', icon: 'bi-journal-bookmark' },
       { id: 'enrollment', label: 'Enrollment', icon: 'bi-people' },
     ]
-  
+
     return (
       <aside className="d-flex flex-column gap-1 p-3 min-vh-100 border-end bg-info-subtle" style={{ width: 260 }}>
         <div className="d-flex align-items-center mb-3">
@@ -30,5 +30,5 @@ export default function Sidebar({ active, onSelect }) {
       </aside>
     )
   }
-  
-  
+
+

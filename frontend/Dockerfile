@@ -1,7 +1,7 @@
 # =======================
 # Build Stage
 # =======================
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+RUN npm ci --no-audit --no-fund
 
 # Copy source code
 COPY . .
@@ -19,8 +19,9 @@ ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 
 # Inject variable into Vite during build
-RUN echo "VITE_API_BASE_URL=$VITE_API_BASE_URL" && \
-    VITE_API_BASE_URL=$VITE_API_BASE_URL npm run build
+RUN node --input-type=module -e 'import { resolveApiBaseUrl } from "./src/api/urls.js"; resolveApiBaseUrl(process.env.VITE_API_BASE_URL);' \
+    && npm test \
+    && npm run build
 
 # =======================
 # Production Stage
@@ -33,7 +34,7 @@ COPY --from=build /app/dist /usr/share/nginx/html
 # Copy nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Cloud Run sets PORT environment variable
+# Railway and Cloud Run supply PORT
 # Startup script adjusts nginx config
 COPY start-nginx.sh /start-nginx.sh
 RUN chmod +x /start-nginx.sh

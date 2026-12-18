@@ -23,16 +23,16 @@ export default function QuizPlayer({ content, studentId }) {
 
     setLoading(true)
     setError('')
-    
+
     console.log('=== QUIZ PLAYER: FETCHING QUIZ ===')
     console.log('Content ID:', content.contentId)
     console.log('Content Type:', content.contentType)
-    
+
     try {
       // First try to get quiz by content ID
       const quizData = await quizAPI.getQuizByContentId(content.contentId)
       console.log('Quiz data received in QuizPlayer:', quizData)
-      
+
       if (quizData) {
         setQuiz(quizData)
         // Initialize answers object
@@ -102,7 +102,7 @@ export default function QuizPlayer({ content, studentId }) {
         <div className="spinner-border text-primary" role="status">
           <span className="visually-hidden">Loading quiz...</span>
         </div>
-        <p style={{ marginTop: '16px', color: '#6b7280' }}>Loading quiz...</p>
+        <p style={{ marginTop: '16px', color: "var(--muted)" }}>Loading quiz...</p>
       </div>
     )
   }
@@ -112,7 +112,7 @@ export default function QuizPlayer({ content, studentId }) {
       <div style={{ padding: '40px', textAlign: 'center' }}>
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
         <h5 style={{ color: '#dc2626', marginBottom: '8px' }}>Quiz Not Available</h5>
-        <p style={{ color: '#6b7280' }}>{error}</p>
+        <p style={{ color: "var(--muted)" }}>{error}</p>
       </div>
     )
   }
@@ -121,8 +121,8 @@ export default function QuizPlayer({ content, studentId }) {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
         <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
-        <h5 style={{ color: '#6b7280', marginBottom: '8px' }}>No Quiz Available</h5>
-        <p style={{ color: '#6b7280' }}>This quiz hasn't been created yet.</p>
+        <h5 style={{ color: "var(--muted)", marginBottom: '8px' }}>No Quiz Available</h5>
+        <p style={{ color: "var(--muted)" }}>This quiz hasn't been created yet.</p>
       </div>
     )
   }
@@ -133,9 +133,9 @@ export default function QuizPlayer({ content, studentId }) {
 
     return (
       <div style={{ padding: '32px' }}>
-        <div style={{ 
-          textAlign: 'center', 
-          padding: '32px', 
+        <div style={{
+          textAlign: 'center',
+          padding: '32px',
           background: isPassing ? '#d1fae5' : '#fee2e2',
           borderRadius: '12px',
           marginBottom: '24px'
@@ -155,15 +155,15 @@ export default function QuizPlayer({ content, studentId }) {
         </div>
 
         <div style={{ marginTop: '24px' }}>
-          <h5 style={{ marginBottom: '16px', color: '#2d3748' }}>Quiz Review</h5>
+          <h5 style={{ marginBottom: '16px', color: "var(--text)" }}>Quiz Review</h5>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {quiz.questions?.map((question, index) => {
               const userAnswer = answers[question.questionId]
               const isCorrect = result.answerResults?.[question.questionId]?.isCorrect
-              
+
               return (
-                <div 
-                  key={question.questionId} 
+                <div
+                  key={question.questionId}
                   style={{
                     padding: '20px',
                     background: isCorrect ? '#d1fae5' : '#fee2e2',
@@ -172,44 +172,44 @@ export default function QuizPlayer({ content, studentId }) {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                    <span style={{ 
+                    <span style={{
                       fontSize: '20px',
                       fontWeight: '700',
                       color: isCorrect ? '#10b981' : '#ef4444'
                     }}>
                       {isCorrect ? '✓' : '✗'}
                     </span>
-                    <h6 style={{ margin: 0, color: '#2d3748' }}>
+                    <h6 style={{ margin: 0, color: "var(--text)" }}>
                       Question {index + 1}: {question.questionText}
                     </h6>
                   </div>
-                  
+
                   <div style={{ marginTop: '12px' }}>
                     {question.options?.map((option, optIndex) => {
                       const optionLetter = String.fromCharCode(65 + optIndex) // A, B, C, D
                       const isSelected = userAnswer === String(optIndex) || userAnswer === optionLetter
-                      
+
                       return (
-                        <div 
+                        <div
                           key={optIndex}
                           style={{
                             padding: '10px 12px',
                             marginBottom: '8px',
-                            background: isSelected ? (isCorrect ? '#a7f3d0' : '#fecaca') : '#f9fafb',
-                            border: `1px solid ${isSelected ? (isCorrect ? '#10b981' : '#ef4444') : '#e5e7eb'}`,
+                            background: isSelected ? (isCorrect ? '#a7f3d0' : '#fecaca') : "var(--surface-muted)",
+                            border: `1px solid ${isSelected ? (isCorrect ? '#10b981' : '#ef4444') : "var(--border)"}`,
                             borderRadius: '8px',
                             display: 'flex',
                             alignItems: 'center',
                             gap: '8px'
                           }}
                         >
-                          <span style={{ 
+                          <span style={{
                             fontWeight: '600',
-                            color: isSelected ? (isCorrect ? '#065f46' : '#991b1b') : '#6b7280'
+                            color: isSelected ? (isCorrect ? '#065f46' : '#991b1b') : "var(--muted)"
                           }}>
                             {optionLetter}.
                           </span>
-                          <span style={{ 
+                          <span style={{
                             color: isSelected ? (isCorrect ? '#065f46' : '#991b1b') : '#374151'
                           }}>
                             {option}
@@ -230,7 +230,7 @@ export default function QuizPlayer({ content, studentId }) {
         </div>
 
         <div style={{ marginTop: '24px', textAlign: 'center' }}>
-          <button 
+          <button
             className="btn btn-primary"
             onClick={() => {
               setSubmitted(false)
@@ -250,8 +250,8 @@ export default function QuizPlayer({ content, studentId }) {
   return (
     <div style={{ padding: '32px' }}>
       <div style={{ marginBottom: '24px' }}>
-        <h4 style={{ color: '#2d3748', marginBottom: '8px' }}>{quiz.title}</h4>
-        <p style={{ color: '#6b7280', margin: 0 }}>
+        <h4 style={{ color: "var(--text)", marginBottom: '8px' }}>{quiz.title}</h4>
+        <p style={{ color: "var(--muted)", margin: 0 }}>
           Total Questions: {quiz.questions?.length || 0} | Max Score: {quiz.maxScore}
         </p>
       </div>
@@ -271,25 +271,25 @@ export default function QuizPlayer({ content, studentId }) {
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
         {quiz.questions?.map((question, index) => (
-          <div 
+          <div
             key={question.questionId}
             style={{
               padding: '24px',
               background: '#ffffff',
-              border: '2px solid #e5e7eb',
+              border: "2px solid var(--border)",
               borderRadius: '12px',
-              boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
+              boxShadow: "var(--shadow-sm)"
             }}
           >
-            <h5 style={{ color: '#2d3748', marginBottom: '16px' }}>
+            <h5 style={{ color: "var(--text)", marginBottom: '16px' }}>
               Question {index + 1}: {question.questionText}
             </h5>
-            
+
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {question.options?.map((option, optIndex) => {
                 const optionLetter = String.fromCharCode(65 + optIndex) // A, B, C, D
                 const optionValue = String(optIndex)
-                const isSelected = answers[question.questionId] === optionValue || 
+                const isSelected = answers[question.questionId] === optionValue ||
                                   answers[question.questionId] === optionLetter
 
                 return (
@@ -299,8 +299,8 @@ export default function QuizPlayer({ content, studentId }) {
                       display: 'flex',
                       alignItems: 'center',
                       padding: '12px 16px',
-                      background: isSelected ? '#eff6ff' : '#f9fafb',
-                      border: `2px solid ${isSelected ? '#3b82f6' : '#e5e7eb'}`,
+                      background: isSelected ? '#eff6ff' : "var(--surface-muted)",
+                      border: `2px solid ${isSelected ? "var(--accent)" : "var(--border)"}`,
                       borderRadius: '8px',
                       cursor: 'pointer',
                       transition: 'all 0.2s',
@@ -309,13 +309,13 @@ export default function QuizPlayer({ content, studentId }) {
                     onMouseEnter={(e) => {
                       if (!isSelected) {
                         e.currentTarget.style.background = '#f3f4f6'
-                        e.currentTarget.style.borderColor = '#d1d5db'
+                        e.currentTarget.style.borderColor = "var(--border)"
                       }
                     }}
                     onMouseLeave={(e) => {
                       if (!isSelected) {
-                        e.currentTarget.style.background = '#f9fafb'
-                        e.currentTarget.style.borderColor = '#e5e7eb'
+                        e.currentTarget.style.background = "var(--surface-muted)"
+                        e.currentTarget.style.borderColor = "var(--border)"
                       }
                     }}
                   >
@@ -330,18 +330,18 @@ export default function QuizPlayer({ content, studentId }) {
                         width: '18px',
                         height: '18px',
                         cursor: 'pointer',
-                        accentColor: '#3b82f6'
+                        accentColor: "var(--accent)"
                       }}
                     />
-                    <span style={{ 
+                    <span style={{
                       marginRight: '8px',
                       fontWeight: '600',
-                      color: isSelected ? '#3b82f6' : '#6b7280',
+                      color: isSelected ? "var(--accent)" : "var(--muted)",
                       minWidth: '24px'
                     }}>
                       {optionLetter}.
                     </span>
-                    <span style={{ 
+                    <span style={{
                       color: isSelected ? '#1e40af' : '#374151',
                       flex: 1
                     }}>
@@ -355,24 +355,24 @@ export default function QuizPlayer({ content, studentId }) {
         ))}
       </div>
 
-      <div style={{ 
-        marginTop: '32px', 
+      <div style={{
+        marginTop: '32px',
         padding: '20px',
-        background: '#f9fafb',
+        background: "var(--surface-muted)",
         borderRadius: '12px',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center'
       }}>
-        <div style={{ color: '#6b7280' }}>
+        <div style={{ color: "var(--muted)" }}>
           {Object.values(answers).filter(a => a).length} of {quiz.questions?.length || 0} questions answered
         </div>
         <button
           className="btn btn-primary"
           onClick={handleSubmit}
           disabled={submitting}
-          style={{ 
-            borderRadius: '10px', 
+          style={{
+            borderRadius: '10px',
             padding: '10px 32px',
             fontSize: '16px',
             fontWeight: '600'

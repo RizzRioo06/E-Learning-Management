@@ -8,14 +8,18 @@ import org.springframework.stereotype.Service;
 @Service
 public class EmailService {
 
+    @Value("${app.mail.delivery-enabled:true}")
+    private boolean deliveryEnabled = true;
     private final JavaMailSender mailSender;
-    private final String frontendBaseUrl = "https://lms-frontend-882950565528.us-central1.run.app";
+    private final String frontendBaseUrl;
 
-    public EmailService(JavaMailSender mailSender) {
+    public EmailService(JavaMailSender mailSender, @Value("${app.frontend.base-url}") String frontendBaseUrl) {
+        this.frontendBaseUrl = frontendBaseUrl.replaceAll("/+$", "");
         this.mailSender = mailSender;
     }
 
     public void sendPasswordResetEmail(String recipientEmail, String role, String token) {
+        if (!deliveryEnabled) return;
         String resetUrl = frontendBaseUrl + "/reset-password?role=" + role + "&token=" + token;
 
         SimpleMailMessage message = new SimpleMailMessage();

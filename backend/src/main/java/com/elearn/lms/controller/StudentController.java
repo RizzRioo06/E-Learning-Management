@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.StudentSignupRequest;
 import com.elearn.lms.dto.StudentUpdateRequest;
 import com.elearn.lms.entity.Student;
@@ -12,9 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/students")
-@CrossOrigin(origins = "*")
 public class StudentController {
 
     private final StudentService studentService;
@@ -27,6 +29,7 @@ public class StudentController {
     public List<Student> list() { return studentService.findAll(); }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@access.studentProfile(#id)")
     public Student get(@PathVariable Long id) { return studentService.findByIdOrThrow(id); }
 
     @PostMapping
@@ -40,6 +43,7 @@ public class StudentController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@access.self('STUDENT', #id)")
     public ResponseEntity<?> update(@PathVariable Long id, @Valid @RequestBody StudentUpdateRequest request) {
         try {
             Student updated = studentService.update(id, request);

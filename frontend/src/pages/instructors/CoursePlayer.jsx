@@ -1,6 +1,6 @@
+import PaginatedList from '../../components/PaginatedList';
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import "bootstrap/dist/css/bootstrap.min.css";
 import {
   courseAPI,
   courseModuleAPI,
@@ -14,6 +14,7 @@ export default function CoursePlayer() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [course, setCourse] = useState(null);
+  const [lessonsOpen, setLessonsOpen] = useState(false);
   const [modules, setModules] = useState([]);
   const [contents, setContents] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -461,18 +462,17 @@ export default function CoursePlayer() {
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f7f8fa" }}>
+    <div className="course-player" style={{ minHeight: "100vh", background: "var(--canvas)" }}>
       {/* Course Progress Bar */}
       <div
         className="course-progress-bar"
         style={{
-          position: "sticky",
-          top: 0,
+          position: "static",
           left: 0,
           width: "100%",
           zIndex: 1000,
           background: "#fff",
-          boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+          boxShadow: "var(--shadow-sm)",
           padding: "10px 20px",
         }}
       >
@@ -508,7 +508,7 @@ export default function CoursePlayer() {
                       backgroundColor:
                         courseProgress.progressPercentage >= 100
                           ? "#10b981"
-                          : "#3b82f6",
+                          : "var(--accent)",
                     }}
                     aria-valuenow={courseProgress.progressPercentage}
                     aria-valuemin="0"
@@ -521,6 +521,7 @@ export default function CoursePlayer() {
         </div>
       </div>
 
+      <div className="lesson-toggle-bar"><button type="button" className="btn btn-outline-secondary" aria-expanded={lessonsOpen} aria-controls="player-lessons" onClick={() => setLessonsOpen(open => !open)}><Icon name="book"/>Course contents<Icon name="chevron" size={16}/></button></div>
       <div
         className="container-fluid"
         style={{ paddingTop: 16, paddingBottom: 16 }}
@@ -528,17 +529,15 @@ export default function CoursePlayer() {
         <div className="row">
           {/* Sidebar */}
           <aside
-            className="col-12 col-lg-3"
+            id="player-lessons" className={`col-12 col-lg-3 player-lessons ${lessonsOpen ? "is-open" : ""}`}
             style={{
               background: "#ffffff",
-              borderRight: "1px solid #e5e7eb",
-              minHeight: "100vh",
-              position: "sticky",
-              top: 0,
+              borderRight: "1px solid var(--border)",
+
               padding: 0,
             }}
           >
-            <div style={{ padding: 16, borderBottom: "1px solid #e5e7eb" }}>
+            <div style={{ padding: 16, borderBottom: "1px solid var(--border)" }}>
               <Link
                 to="/my-courses"
                 className="btn btn-outline-secondary btn-sm"
@@ -548,14 +547,14 @@ export default function CoursePlayer() {
               </Link>
               <div style={{ marginTop: 12 }}>
                 <div
-                  style={{ color: "#3b82f6", fontWeight: 700, fontSize: 14 }}
+                  style={{ color: "var(--accent)", fontWeight: 700, fontSize: 14 }}
                 >
                   {course.category?.name || "General"}
                 </div>
-                <h5 style={{ color: "#111827", marginTop: 8, marginBottom: 0 }}>
+                <h5 style={{ color: "var(--text)", marginTop: 8, marginBottom: 0 }}>
                   {course.title}
                 </h5>
-                <div style={{ color: "#6b7280" }}>
+                <div style={{ color: "var(--muted)" }}>
                   by {course.instructor?.firstName}{" "}
                   {course.instructor?.lastName}
                 </div>
@@ -564,14 +563,14 @@ export default function CoursePlayer() {
             <div
               style={{
                 padding: 8,
-                maxHeight: "calc(100vh - 92px)",
+                maxHeight: "calc(100dvh - 240px)",
                 overflowY: "auto",
               }}
             >
-              {contents.map((content) => (
+              <PaginatedList items={contents} pageSize={5} label="lessons" revealIndex={activeIndex}>{(content) => (
                 <button
                   key={content.contentId}
-                  onClick={() => setActiveContentId(content.contentId)}
+                  onClick={() => { setActiveContentId(content.contentId); setLessonsOpen(false); document.getElementById("lesson-content")?.focus(); }}
                   className={`w-100 text-start btn ${
                     content.contentId === activeContentId
                       ? "btn-primary"
@@ -610,12 +609,12 @@ export default function CoursePlayer() {
                     {content.moduleName}
                   </div>
                 </button>
-              ))}
+              )}</PaginatedList>
             </div>
           </aside>
 
           {/* Player */}
-          <main className="col-12 col-lg-9" style={{ padding: 20 }}>
+          <main id="lesson-content" tabIndex={-1} className="col-12 col-lg-9 player-main" style={{ padding: 20 }}>
             <div
               style={{
                 display: "flex",
@@ -626,11 +625,11 @@ export default function CoursePlayer() {
             >
               <div>
                 <span
-                  style={{ color: "#2563eb", fontWeight: 700, fontSize: 12 }}
+                  style={{ color: "var(--accent)", fontWeight: 700, fontSize: 12 }}
                 >
                   {course.level || "Beginner"}
                 </span>
-                <h4 style={{ color: "#111827", marginTop: 6, marginBottom: 0 }}>
+                <h4 style={{ color: "var(--text)", marginTop: 6, marginBottom: 0 }}>
                   {activeContent?.title || "Select a lesson"}
                 </h4>
               </div>
@@ -657,17 +656,17 @@ export default function CoursePlayer() {
             <div
               style={{
                 background: "#ffffff",
-                border: "1px solid #e5e7eb",
+                border: "1px solid var(--border)",
                 borderRadius: 12,
                 overflow: "hidden",
-                boxShadow: "0 12px 30px rgba(0,0,0,0.06)",
+                boxShadow: "var(--shadow-sm)",
               }}
             >
               {activeContent?.contentType?.toUpperCase() === "VIDEO" ? (
                 <div style={{ position: "relative", paddingTop: "56.25%" }}>
                   {(() => {
                     const fileSrc = activeContent?.filePath
-                      ? `https://learnhub-backend-882950565528.us-central1.run.app/api/course-contents/files/${activeContent.filePath}`
+                      ? courseContentAPI.getFileUrl(activeContent.filePath)
                       : "";
                     const url = activeContent?.contentUrl || "";
                     const isYouTube =
@@ -766,13 +765,13 @@ export default function CoursePlayer() {
                 </div>
               ) : activeContent?.contentType?.toUpperCase() === "DOCUMENT" ||
                 activeContent?.contentType?.toUpperCase() === "READING" ? (
-                <div style={{ padding: 20, color: "#1f2937", lineHeight: 1.7 }}>
+                <div style={{ padding: 20, color: "var(--text)", lineHeight: 1.7 }}>
                   <p style={{ margin: 0, marginBottom: 12 }}>
                     <strong>Document:</strong> {activeContent.title}
                   </p>
                   {activeContent.filePath ? (
                     <a
-                      href={`https://learnhub-backend-882950565528.us-central1.run.app/api/course-contents/files/${activeContent.filePath}`}
+                      href={courseContentAPI.getFileUrl(activeContent.filePath)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn btn-primary"
@@ -783,7 +782,7 @@ export default function CoursePlayer() {
                     <div
                       style={{
                         padding: "20px",
-                        background: "#f9fafb",
+                        background: "var(--surface-muted)",
                         borderRadius: "8px",
                         whiteSpace: "pre-wrap",
                       }}
@@ -795,7 +794,7 @@ export default function CoursePlayer() {
               ) : activeContent?.contentType?.toUpperCase() === "QUIZ" ? (
                 <QuizPlayer content={activeContent} studentId={studentId} />
               ) : (
-                <div style={{ padding: 20, color: "#1f2937", lineHeight: 1.7 }}>
+                <div style={{ padding: 20, color: "var(--text)", lineHeight: 1.7 }}>
                   <p style={{ margin: 0 }}>
                     {activeContent?.description || "No content available"}
                   </p>
@@ -805,13 +804,13 @@ export default function CoursePlayer() {
 
             {/* Mark as Completed Button */}
             {activeContentId && (
-              <div
+              <div className="lesson-completion"
                 style={{
                   marginTop: 16,
                   padding: 16,
-                  background: "#f9fafb",
+                  background: "var(--surface-muted)",
                   borderRadius: 12,
-                  border: "1px solid #e5e7eb",
+                  border: "1px solid var(--border)",
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
@@ -824,7 +823,7 @@ export default function CoursePlayer() {
                       : "Track your progress"}
                   </h5>
                   <p
-                    style={{ margin: 0, fontSize: "0.9rem", color: "#6b7280" }}
+                    style={{ margin: 0, fontSize: "0.9rem", color: "var(--muted)" }}
                   >
                     {completedContents.includes(activeContentId)
                       ? "Great job! Continue to the next lesson."

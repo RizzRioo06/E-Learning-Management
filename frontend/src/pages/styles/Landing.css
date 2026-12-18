@@ -2,7 +2,7 @@
 
 .landing-page {
   min-height: 100vh;
-  background: #f7f8fa;
+  background: var(--canvas);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -51,10 +51,10 @@
 
 .btn-signin {
   background: white;
-  color: #667eea;
+  color: var(--accent);
   border: none;
   padding: 0.75rem 1.5rem;
-  border-radius: 25px;
+  border-radius: 12px;
   font-weight: 600;
   font-size: 1rem;
   display: flex;
@@ -62,12 +62,12 @@
   gap: 0.5rem;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-signin:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .dropdown-arrow {
@@ -81,7 +81,7 @@
   right: 0;
   background: white;
   border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-sm);
   min-width: 220px;
   overflow: hidden;
   animation: dropdownFadeIn 0.3s ease;
@@ -106,7 +106,7 @@
   text-align: left;
   font-size: 1rem;
   font-weight: 600;
-  color: #2d3748;
+  color: var(--text);
   cursor: pointer;
   transition: all 0.2s ease;
   display: flex;
@@ -115,12 +115,12 @@
 }
 
 .dropdown-item:hover {
-  background: #f7f8fa;
-  color: #667eea;
+  background: var(--canvas);
+  color: var(--accent);
 }
 
 .dropdown-item:not(:last-child) {
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border);
 }
 
 .item-icon {
@@ -131,7 +131,7 @@
 .landing-hero {
   position: relative;
   padding: 180px 0 120px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: var(--accent);
   overflow: hidden;
 }
 
@@ -187,7 +187,7 @@
 }
 
 .highlight {
-  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  background: var(--surface-muted);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -211,20 +211,20 @@
 
 .btn-primary-large {
   background: white;
-  color: #667eea;
+  color: var(--accent);
   border: none;
   padding: 1.25rem 3rem;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary-large:hover {
   transform: translateY(-3px);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary-large {
@@ -232,7 +232,7 @@
   color: white;
   border: 2px solid white;
   padding: 1.25rem 3rem;
-  border-radius: 30px;
+  border-radius: 12px;
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
@@ -241,7 +241,7 @@
 
 .btn-secondary-large:hover {
   background: white;
-  color: #667eea;
+  color: var(--accent);
   transform: translateY(-3px);
 }
 
@@ -282,7 +282,7 @@
   text-align: center;
   font-size: 3rem;
   font-weight: 800;
-  color: #2d3748;
+  color: var(--text);
   margin-bottom: 4rem;
 }
 
@@ -295,9 +295,9 @@
 }
 
 .feature-card {
-  background: #f7f8fa;
+  background: var(--canvas);
   padding: 2.5rem;
-  border-radius: 20px;
+  border-radius: 12px;
   text-align: center;
   transition: all 0.3s ease;
   border: 2px solid transparent;
@@ -305,8 +305,8 @@
 
 .feature-card:hover {
   transform: translateY(-10px);
-  border-color: #667eea;
-  box-shadow: 0 15px 40px rgba(102, 126, 234, 0.15);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .feature-icon {
@@ -317,19 +317,19 @@
 .feature-card h3 {
   font-size: 1.5rem;
   font-weight: 700;
-  color: #2d3748;
+  color: var(--text);
   margin-bottom: 1rem;
 }
 
 .feature-card p {
-  color: #718096;
+  color: var(--muted);
   font-size: 1rem;
   line-height: 1.6;
 }
 
 /* Footer */
 .landing-footer {
-  background: #2d3748;
+  background: var(--text);
   color: white;
   padding: 4rem 0 2rem;
 }
@@ -383,34 +383,34 @@
   .hero-title {
     font-size: 2.5rem;
   }
-  
+
   .hero-subtitle {
     font-size: 1.2rem;
   }
-  
+
   .hero-buttons {
     flex-direction: column;
     align-items: center;
   }
-  
+
   .btn-primary-large,
   .btn-secondary-large {
     width: 100%;
     max-width: 300px;
   }
-  
+
   .hero-stats {
     gap: 2rem;
   }
-  
+
   .stat-number {
     font-size: 2rem;
   }
-  
+
   .section-title {
     font-size: 2rem;
   }
-  
+
   .features-grid {
     grid-template-columns: 1fr;
   }

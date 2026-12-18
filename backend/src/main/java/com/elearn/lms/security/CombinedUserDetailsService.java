@@ -1,22 +1,14 @@
 package com.elearn.lms.security;
 
-import com.elearn.lms.entity.Admin;
-import com.elearn.lms.entity.Student;
-import com.elearn.lms.entity.Instructor;
 import com.elearn.lms.repository.AdminRepository;
 import com.elearn.lms.repository.StudentRepository;
 import com.elearn.lms.repository.InstructorRepository;
 import org.springframework.context.annotation.Primary;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import java.util.Collection;
-import java.util.List;
 
 @Service
 @Primary
@@ -36,21 +28,12 @@ public class CombinedUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        Admin admin = adminRepository.findByEmail(email).orElse(null);
-        if (admin != null) {
-            Collection<? extends GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_ADMIN"));
-            return new User(admin.getEmail(), admin.getPasswordHash(), authorities);
-        }
-        Student student = studentRepository.findByEmail(email).orElse(null);
-        if (student != null) {
-            Collection<? extends GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_STUDENT"));
-            return new User(student.getEmail(), student.getPasswordHash(), authorities);
-        }
-        Instructor instructor = instructorRepository.findByEmail(email).orElse(null);
-        if (instructor != null) {
-            Collection<? extends GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_INSTRUCTOR"));
-            return new User(instructor.getEmail(), instructor.getPasswordHash(), authorities);
-        }
+        var candidates = new java.util.ArrayList<AccountPrincipal>();
+        adminRepository.findByEmail(email).ifPresent(a -> candidates.add(new AccountPrincipal("ADMIN", a.getAdminId(), a.getEmail(), a.getPasswordHash(), a.getPermissions())));
+        studentRepository.findByEmail(email).ifPresent(a -> candidates.add(new AccountPrincipal("STUDENT", a.getId(), a.getEmail(), a.getPasswordHash())));
+        instructorRepository.findByEmail(email).ifPresent(a -> candidates.add(new AccountPrincipal("INSTRUCTOR", a.getId(), a.getEmail(), a.getPasswordHash())));
+        // Email alone cannot select a role when separate account tables overlap.
+        if (candidates.size() == 1) return candidates.get(0);
         throw new UsernameNotFoundException("User not found: " + email);
     }
 }

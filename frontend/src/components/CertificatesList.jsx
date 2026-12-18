@@ -1,6 +1,6 @@
+import DataTable from './admin/DataTable';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import 'bootstrap/dist/css/bootstrap.min.css';
 
 const CertificatesList = ({ certificates }) => {
   if (!certificates || certificates.length === 0) {
@@ -23,50 +23,12 @@ const CertificatesList = ({ certificates }) => {
         <h5 className="mb-0">Your Certificates</h5>
       </div>
       <div className="card-body">
-        <div className="table-responsive">
-          <table className="table table-hover">
-            <thead>
-              <tr>
-                <th>Course</th>
-                <th>Issue Date</th>
-                <th>Certificate ID</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {certificates.map((certificate) => (
-                <tr key={certificate.certificateId}>
-                  <td>{certificate.courseTitle}</td>
-                  <td>{new Date(certificate.issueDate).toLocaleDateString()}</td>
-                  <td>
-                    <span className="badge bg-light text-dark">
-                      {certificate.uniqueCode}
-                    </span>
-                  </td>
-                  <td>
-                    <Link 
-                      to={`/certificate/${certificate.certificateId}`}
-                      className="btn btn-sm btn-outline-primary me-2"
-                    >
-                      View
-                    </Link>
-                    <button 
-                      className="btn btn-sm btn-outline-secondary"
-                      onClick={() => {
-                        // Create a shareable link
-                        const shareUrl = `${window.location.origin}/verify-certificate/${certificate.uniqueCode}`;
-                        navigator.clipboard.writeText(shareUrl);
-                        alert('Certificate verification link copied to clipboard!');
-                      }}
-                    >
-                      Share
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataTable data={certificates} label="certificates" columns={[
+          { key: 'courseTitle', label: 'Course' },
+          { key: 'issueDate', label: 'Issued', render: certificate => new Date(certificate.issueDate).toLocaleDateString() },
+          { key: 'uniqueCode', label: 'Certificate ID' },
+          { key: 'actions', label: 'Actions', render: certificate => <div className="d-flex gap-2"><Link className="btn btn-sm btn-outline-primary" to={`/certificate/${certificate.courseId}`}>View</Link><button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/verify-certificate/${certificate.uniqueCode}`)}>Copy link</button></div> },
+        ]}/>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.AdminAnalyticsResponse;
 import com.elearn.lms.dto.InstructorAnalyticsResponse;
 import com.elearn.lms.service.AnalyticsService;
@@ -11,9 +13,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/analytics")
-@CrossOrigin(origins = "*")
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
@@ -27,6 +29,7 @@ public class AnalyticsController {
      * GET /api/analytics/instructor/{instructorId}
      */
     @GetMapping("/instructor/{instructorId}")
+    @PreAuthorize("@access.self('INSTRUCTOR', #instructorId)")
     public ResponseEntity<?> getInstructorAnalytics(@PathVariable @NonNull Long instructorId) {
         try {
             InstructorAnalyticsResponse analytics = analyticsService.getInstructorAnalytics(instructorId);

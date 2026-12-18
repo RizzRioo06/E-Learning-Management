@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.*;
 import com.elearn.lms.service.QuizService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +14,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/quizzes")
-@CrossOrigin(origins = "*")
 public class QuizController {
 
 	@Autowired
@@ -25,6 +27,7 @@ public class QuizController {
 	 * POST /api/quizzes
 	 */
 	@PostMapping
+	@PreAuthorize("@access.manageContent(#request.contentId)")
 	public ResponseEntity<?> createQuiz(@RequestBody QuizRequest request) {
 		try {
 			QuizResponse quiz = quizService.createQuiz(request);
@@ -46,6 +49,7 @@ public class QuizController {
 	 * GET /api/quizzes/{id}?includeCorrectAnswers=true
 	 */
 	@GetMapping("/{id}")
+	@PreAuthorize("@access.readQuiz(#id)")
 	public ResponseEntity<?> getQuizById(
 			@PathVariable @NonNull Long id,
 			@RequestParam(value = "includeCorrectAnswers", defaultValue = "true") boolean includeCorrectAnswers) {
@@ -68,6 +72,7 @@ public class QuizController {
 	 * GET /api/quizzes/content/{contentId}?includeCorrectAnswers=true
 	 */
 	@GetMapping("/content/{contentId}")
+	@PreAuthorize("@access.readContent(#contentId)")
 	public ResponseEntity<?> getQuizByContentId(
 			@PathVariable @NonNull Long contentId,
 			@RequestParam(value = "includeCorrectAnswers", defaultValue = "true") boolean includeCorrectAnswers) {
@@ -90,6 +95,7 @@ public class QuizController {
 	 * GET /api/quizzes/{id}/student
 	 */
 	@GetMapping("/{id}/student")
+	@PreAuthorize("@access.readQuiz(#id)")
 	public ResponseEntity<?> getQuizForStudent(@PathVariable @NonNull Long id) {
 		try {
 			QuizWithQuestionsResponse quiz = quizService.getQuizForStudent(id);
@@ -110,6 +116,7 @@ public class QuizController {
 	 * POST /api/quizzes/attempt
 	 */
 	@PostMapping("/attempt")
+	@PreAuthorize("@access.self('STUDENT', #request.studentId) and @access.readQuiz(#request.quizId)")
 	public ResponseEntity<?> submitQuizAttempt(@RequestBody QuizAttemptRequest request) {
 		try {
 			QuizAttemptResponse attempt = quizService.submitQuizAttempt(request);
@@ -131,6 +138,7 @@ public class QuizController {
 	 * GET /api/quizzes/{quizId}/attempts
 	 */
 	@GetMapping("/{quizId}/attempts")
+	@PreAuthorize("@access.manageQuiz(#quizId)")
 	public ResponseEntity<?> getQuizAttempts(@PathVariable @NonNull Long quizId) {
 		try {
 			List<QuizAttemptResponse> attempts = quizService.getQuizAttempts(quizId);
@@ -152,6 +160,7 @@ public class QuizController {
 	 * GET /api/quizzes/student/{studentId}/attempts
 	 */
 	@GetMapping("/student/{studentId}/attempts")
+	@PreAuthorize("@access.self('STUDENT', #studentId)")
 	public ResponseEntity<?> getStudentAttempts(@PathVariable @NonNull Long studentId) {
 		try {
 			List<QuizAttemptResponse> attempts = quizService.getStudentAttempts(studentId);
@@ -173,6 +182,7 @@ public class QuizController {
 	 * GET /api/quizzes/{quizId}/student/{studentId}/attempts
 	 */
 	@GetMapping("/{quizId}/student/{studentId}/attempts")
+	@PreAuthorize("@access.studentQuiz(#studentId, #quizId)")
 	public ResponseEntity<?> getStudentQuizAttempts(
 			@PathVariable @NonNull Long quizId,
 			@PathVariable @NonNull Long studentId) {
@@ -196,6 +206,7 @@ public class QuizController {
 	 * PUT /api/quizzes/{id}
 	 */
 	@PutMapping("/{id}")
+	@PreAuthorize("@access.manageQuiz(#id)")
 	public ResponseEntity<?> updateQuiz(@PathVariable @NonNull Long id, @RequestBody @NonNull QuizRequest request) {
 		try {
 			QuizResponse quiz = quizService.updateQuiz(id, request);
@@ -217,6 +228,7 @@ public class QuizController {
 	 * DELETE /api/quizzes/{id}
 	 */
 	@DeleteMapping("/{id}")
+	@PreAuthorize("@access.manageQuiz(#id)")
 	public ResponseEntity<?> deleteQuiz(@PathVariable @NonNull Long id) {
 		try {
 			quizService.deleteQuiz(id);

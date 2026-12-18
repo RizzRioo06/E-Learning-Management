@@ -1,3 +1,6 @@
+import PasswordInput from '../../components/PasswordInput';
+import Icon from '../../components/Icon';
+import Brand from '../../components/Brand';
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import apiClient from "../../api/apiClient";
@@ -68,18 +71,16 @@ export default function InstructorSignUp() {
   return (
     <div className="auth-page">
       <div className="auth-container">
+        <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
-          <div className="auth-logo">
-            <span className="logo-icon">🎓</span>
-            <span className="logo-text">LearnHub</span>
-          </div>
+          <Brand/>
           <h1 className="auth-title">Become an Instructor</h1>
           <p className="auth-subtitle">Share your knowledge with the world</p>
         </div>
 
         {error && (
-          <div className="error-message">
-            <span className="error-icon">⚠️</span>
+          <div className="error-message" role="alert">
+            <span className="error-icon"><Icon name="alert"/></span>
             {error}
           </div>
         )}
@@ -118,7 +119,7 @@ export default function InstructorSignUp() {
             <input
               id="email"
               name="email"
-              type="email"
+              type="email" autoComplete="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="instructor@example.com"
@@ -139,7 +140,7 @@ export default function InstructorSignUp() {
               style={{
                 width: "100%",
                 padding: "0.875rem 1rem",
-                border: "2px solid #e5e7eb",
+                border: "2px solid var(--border)",
                 borderRadius: "12px",
                 fontSize: "1rem",
                 fontFamily: "inherit",
@@ -163,10 +164,10 @@ export default function InstructorSignUp() {
 
           <div className="form-group">
             <label htmlFor="password">Password</label>
-            <input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
+               autoComplete="new-password"
               value={formData.password}
               onChange={handleChange}
               placeholder="At least 6 characters"
@@ -176,10 +177,10 @@ export default function InstructorSignUp() {
 
           <div className="form-group">
             <label htmlFor="confirmPassword">Confirm Password</label>
-            <input
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
+               autoComplete="new-password"
               value={formData.confirmPassword}
               onChange={handleChange}
               placeholder="Re-enter your password"

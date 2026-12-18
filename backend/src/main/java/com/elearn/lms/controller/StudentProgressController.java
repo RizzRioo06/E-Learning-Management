@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.CourseProgressResponse;
 import com.elearn.lms.dto.StudentProgressRequest;
 import com.elearn.lms.dto.StudentProgressResponse;
@@ -10,9 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/progress")
-@CrossOrigin(origins = "*")
 public class StudentProgressController {
 
     private final StudentProgressService studentProgressService;
@@ -25,6 +27,7 @@ public class StudentProgressController {
      * Mark a content as completed
      */
     @PostMapping("/mark-completed")
+    @PreAuthorize("@access.self('STUDENT', #request.studentId) and @access.readContent(#request.contentId)")
     public ResponseEntity<StudentProgressResponse> markContentAsCompleted(@RequestBody StudentProgressRequest request) {
         try {
             StudentProgressResponse response = studentProgressService.markContentAsCompleted(request);
@@ -38,6 +41,7 @@ public class StudentProgressController {
      * Get course progress for a student
      */
     @GetMapping("/course/{courseId}/student/{studentId}")
+    @PreAuthorize("@access.studentCourse(#studentId, #courseId)")
     public ResponseEntity<CourseProgressResponse> getCourseProgress(
             @PathVariable Long courseId,
             @PathVariable Long studentId) {
@@ -53,6 +57,7 @@ public class StudentProgressController {
      * Get all course progress for a student
      */
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("@access.self('STUDENT', #studentId)")
     public ResponseEntity<List<CourseProgressResponse>> getAllCourseProgressForStudent(
             @PathVariable Long studentId) {
         try {

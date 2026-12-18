@@ -45,13 +45,30 @@ public class CategoryService {
      * @return Created CategoryDTO
      */
     public CategoryDTO createCategory(CategoryDTO categoryDTO) {
-        Category category = convertToEntity(categoryDTO);
-        category.setCreatedAt(LocalDateTime.now());
-        category.setUpdatedAt(LocalDateTime.now());
-        Category savedCategory = categoryRepository.save(category);
-        return convertToDTO(savedCategory);
+        String name = normalizeName(categoryDTO.getName());
+        if (name.isEmpty() || name.length() > 100) throw new IllegalArgumentException("Enter a category name between 1 and 100 characters");
+        var existing = findByNormalizedName(name);
+        if (existing.isPresent()) return convertToDTO(existing.get());
+        // A create request must never merge into an existing category supplied by client ID.
+        Category category = new Category();
+        category.setName(name);
+        category.setDescription(categoryDTO.getDescription());
+        try {
+            return convertToDTO(categoryRepository.saveAndFlush(category));
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            return findByNormalizedName(name).map(this::convertToDTO).orElseThrow(() -> exception);
+        }
     }
-    
+
+    private Optional<Category> findByNormalizedName(String name) {
+        return categoryRepository.findAll().stream()
+            .filter(category -> normalizeName(category.getName()).equalsIgnoreCase(name)).findFirst();
+    }
+
+    private String normalizeName(String name) {
+        return name == null ? "" : name.trim().replaceAll("\\s+", " ");
+    }
+
     /**
      * Update an existing category
      * @param id Category ID

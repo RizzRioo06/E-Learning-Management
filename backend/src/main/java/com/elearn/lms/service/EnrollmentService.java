@@ -15,7 +15,12 @@ public class EnrollmentService {
 
     private final EnrollmentRepository enrollmentRepository;
 
-    public EnrollmentService(EnrollmentRepository enrollmentRepository) {
+    private final CompletionPolicy completionPolicy;
+    private final com.elearn.lms.repository.CourseRepository courses;
+    private final com.elearn.lms.repository.StudentRepository students;
+    public EnrollmentService(EnrollmentRepository enrollmentRepository, CompletionPolicy completionPolicy,
+            com.elearn.lms.repository.CourseRepository courses, com.elearn.lms.repository.StudentRepository students) {
+        this.completionPolicy = completionPolicy; this.courses = courses; this.students = students;
         this.enrollmentRepository = enrollmentRepository;
     }
 
@@ -23,6 +28,10 @@ public class EnrollmentService {
      * Enroll a student in a course
      */
     public EnrollmentResponse enrollStudent(@NonNull EnrollmentRequest request) {
+        var course = courses.findById(request.getCourseId()).orElseThrow(() -> new IllegalArgumentException("Course not found"));
+        if (!students.existsById(request.getStudentId()) || !"Published".equalsIgnoreCase(course.getStatus())) {
+            throw new IllegalArgumentException("A student may enroll only in a published course");
+        }
         // Check if already enrolled
         if (enrollmentRepository.existsByStudentIdAndCourseId(request.getStudentId(), request.getCourseId())) {
             throw new RuntimeException("Student is already enrolled in this course");
@@ -79,6 +88,8 @@ public class EnrollmentService {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow(() -> new RuntimeException("Enrollment not found with id: " + enrollmentId));
         
+        if (!"Completed".equals(status) && !"In Progress".equals(status)) throw new IllegalArgumentException("Invalid completion status");
+        if ("Completed".equals(status)) completionPolicy.requireComplete(enrollment.getStudentId(), enrollment.getCourseId());
         enrollment.setCompletionStatus(status);
         Enrollment updated = enrollmentRepository.save(enrollment);
         return mapToResponse(updated);

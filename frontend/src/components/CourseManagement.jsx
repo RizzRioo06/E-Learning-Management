@@ -1,3 +1,6 @@
+import SearchField from './SearchField';
+import PaginatedList from './PaginatedList';
+import Icon from './Icon';
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import apiClient from '../api/apiClient'
@@ -8,9 +11,11 @@ import { useToast } from '../state/ToastContext.jsx'
 export default function CourseManagement() {
   const toast = useToast()
   const [courses, setCourses] = useState([])
+  const [search, setSearch] = useState('')
   const [showCourseModal, setShowCourseModal] = useState(false)
   const [selectedCourse, setSelectedCourse] = useState(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -19,21 +24,22 @@ export default function CourseManagement() {
 
   const fetchCourses = async () => {
     setLoading(true)
+    setError('')
     try {
       const token = localStorage.getItem('token')
       const userData = JSON.parse(localStorage.getItem('user'))
       const instructorId = userData.instructorId
-      
+
       // Fetch courses
       const response = await apiClient.get(`/courses/instructor/${instructorId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
       const coursesData = response.data.data || response.data
-      
+
       // Fetch categories to map IDs to names
       try {
         const categoriesData = await categoryAPI.getAllCategories()
-        
+
         // Add category name to each course
         if (categoriesData && categoriesData.length > 0) {
           const coursesWithCategories = coursesData.map(course => {
@@ -53,6 +59,7 @@ export default function CourseManagement() {
       }
     } catch (error) {
       console.error('Error fetching courses:', error)
+      setError('We couldn’t load your courses. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -60,7 +67,7 @@ export default function CourseManagement() {
 
   const handleDeleteCourse = async (courseId) => {
     if (!confirm('Delete this course? This action cannot be undone.')) return
-    
+
     try {
       const token = localStorage.getItem('token')
       await apiClient.delete(`/courses/${courseId}`, {
@@ -72,6 +79,8 @@ export default function CourseManagement() {
       alert('Error: ' + (error.response?.data?.message || error.message))
     }
   }
+
+  const filteredCourses = courses.filter(course => `${course.title} ${course.description || ''} ${course.category?.name || ''}`.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <div className="course-management">
@@ -85,22 +94,24 @@ export default function CourseManagement() {
         </button>
       </div>
 
+      <div className="mb-4"><SearchField value={search} onChange={setSearch} label="Search your courses"/></div>
       {loading ? (
         <div className="loading-state">Loading courses...</div>
-      ) : courses.length === 0 ? (
+      ) : error ? <div className="alert alert-danger" role="alert"><p>{error}</p><button type="button" className="btn btn-outline-secondary" onClick={fetchCourses}>Try again</button></div> : courses.length === 0 ? (
         <div className="empty-state">
-          <div className="empty-icon">📚</div>
+          <div className="empty-icon"><Icon name="book"/></div>
           <h3>No courses yet</h3>
           <p>Create your first course to start teaching</p>
-         
+
         </div>
       ) : (
         <div className="courses-grid">
-          {courses.map(course => (
+          {!filteredCourses.length && <p className="text-muted">No courses match this search.</p>}
+          <PaginatedList items={filteredCourses} resetKey={search} pageSize={6} label="courses">{course => (
             <div key={course.courseId} className="course-card">
               <div className="course-card-header">
                 <div className="course-thumbnail">
-                  {course.thumbnail ? (
+                  {/^(https?:\/\/|data:image\/)/i.test(course.thumbnail || '') ? (
                     <img
                       src={course.thumbnail}
                       alt={course.title || 'Course thumbnail'}
@@ -112,7 +123,7 @@ export default function CourseManagement() {
                       }}
                     />
                   ) : (
-                    <span className="course-emoji">📖</span>
+                    <span className="course-emoji"><Icon name="book"/></span>
                   )}
                 </div>
                 <span className={`status-badge ${course.status === 'Published' ? 'published' : 'draft'}`}>
@@ -124,17 +135,17 @@ export default function CourseManagement() {
                 <p className="course-description">{course.description}</p>
                 <div className="course-meta">
                   <span className="meta-item">
-                    <span className="meta-icon">📚</span>
+                    <span className="meta-icon"><Icon name="book"/></span>
                     {course.category?.name || `Category ID: ${course.categoryId}`}
                   </span>
                   <span className="meta-item">
-                    <span className="meta-icon">📊</span>
+                    <span className="meta-icon"><Icon name="chart"/></span>
                     {course.status}
                   </span>
                 </div>
                 <div className="course-actions">
-                  <button 
-                    className="btn-secondary" 
+                  <button
+                    className="btn-secondary"
                     onClick={() => navigate(`/instructor/course/${course.courseId}`)}
                   >
                     Manage
@@ -146,8 +157,8 @@ export default function CourseManagement() {
                   >
                     Edit
                   </button>
-                  <button 
-                    className="btn-danger" 
+                  <button
+                    className="btn-danger"
                     onClick={() => handleDeleteCourse(course.courseId)}
                   >
                     Delete
@@ -155,12 +166,12 @@ export default function CourseManagement() {
                 </div>
               </div>
             </div>
-          ))}
+          )}</PaginatedList>
         </div>
       )}
 
       {showCourseModal && (
-        <CourseModal 
+        <CourseModal
           course={selectedCourse}
           onClose={() => { setShowCourseModal(false); setSelectedCourse(null) }}
           onSuccess={() => {

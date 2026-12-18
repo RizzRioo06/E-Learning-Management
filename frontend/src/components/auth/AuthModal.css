@@ -25,13 +25,13 @@
 
 .auth-modal-content {
   background: white;
-  border-radius: 24px;
+  border-radius: 12px;
   padding: 2.5rem;
   max-width: 500px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-sm);
   animation: slideUp 0.4s ease;
   position: relative;
 }
@@ -55,7 +55,7 @@
   border: none;
   font-size: 1.5rem;
   line-height: 1;
-  color: #718096;
+  color: var(--muted);
   cursor: pointer;
   padding: 0.25rem 0.5rem;
   border-radius: 50%;
@@ -63,8 +63,8 @@
 }
 
 .auth-modal-close:hover {
-  background: #f7f8fa;
-  color: #2d3748;
+  background: var(--canvas);
+  color: var(--text);
 }
 
 .auth-modal-header {
@@ -88,7 +88,7 @@
 .logo-text {
   font-size: 2rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--accent);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -97,12 +97,12 @@
 .auth-title {
   font-size: 1.75rem;
   font-weight: 800;
-  color: #2d3748;
+  color: var(--text);
   margin-bottom: 0.5rem;
 }
 
 .auth-subtitle {
-  color: #718096;
+  color: var(--muted);
   font-size: 0.95rem;
   margin-bottom: 0;
 }
@@ -143,7 +143,7 @@
   display: block;
   margin-bottom: 0.5rem;
   font-weight: 600;
-  color: #4a5568;
+  color: var(--muted);
   font-size: 0.95rem;
 }
 
@@ -151,7 +151,7 @@
 .form-textarea {
   width: 100%;
   padding: 0.75rem 1rem;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--border);
   border-radius: 12px;
   font-size: 1rem;
   font-family: inherit;
@@ -166,7 +166,7 @@
 .form-group input:focus,
 .form-textarea:focus {
   outline: none;
-  border-color: #667eea;
+  border-color: var(--accent);
 }
 
 .form-footer {
@@ -183,25 +183,25 @@
   gap: 0.5rem;
   cursor: pointer;
   font-weight: 500;
-  color: #4a5568;
+  color: var(--muted);
 }
 
 .forgot-password {
-  color: #667eea;
+  color: var(--accent);
   text-decoration: none;
   font-weight: 600;
   transition: color 0.2s ease;
 }
 
 .forgot-password:hover {
-  color: #764ba2;
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 
 .btn-submit {
   width: 100%;
   padding: 1rem;
-  background: linear-gradient(135deg, #667eea, #764ba2);
+  background: var(--accent);
   color: white;
   border: none;
   border-radius: 12px;
@@ -209,12 +209,12 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.35);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-submit:disabled {
@@ -225,14 +225,14 @@
 
 .auth-switch {
   text-align: center;
-  color: #4a5568;
+  color: var(--muted);
   font-size: 0.95rem;
 }
 
 .auth-switch-btn {
   background: none;
   border: none;
-  color: #667eea;
+  color: var(--accent);
   font-weight: 600;
   cursor: pointer;
   padding: 0;
@@ -241,7 +241,7 @@
 }
 
 .auth-switch-btn:hover {
-  color: #764ba2;
+  color: var(--accent-hover);
   text-decoration: underline;
 }
 
@@ -249,22 +249,22 @@
 @media (max-width: 576px) {
   .auth-modal-content {
     padding: 2rem 1.5rem;
-    border-radius: 16px;
+    border-radius: 12px;
   }
-  
+
   .form-row {
     flex-direction: column;
     gap: 0;
   }
-  
+
   .auth-title {
     font-size: 1.5rem;
   }
-  
+
   .logo-icon {
     font-size: 2.5rem;
   }
-  
+
   .logo-text {
     font-size: 1.75rem;
   }

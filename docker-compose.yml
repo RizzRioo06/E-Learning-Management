@@ -1,6 +1,29 @@
-version: "3.9"
-
 services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: "8080"
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/lms_elearn_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: lms_user
+      SPRING_DATASOURCE_PASSWORD: lms_password
+      FILE_UPLOAD_DIR: /app/uploads/course-content
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./backend/.env.local:/app/.env.local:ro
+      - course_uploads:/app/uploads/course-content
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 30s
+
   mysql:
     image: mysql:8.0
     container_name: mysql_lms
@@ -11,9 +34,15 @@ services:
       MYSQL_USER: lms_user
       MYSQL_PASSWORD: lms_password
     ports:
-      - "3306:3306"
+      - "127.0.0.1:3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u $$MYSQL_USER -D $$MYSQL_DATABASE -e 'SELECT 1' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
@@ -30,3 +59,4 @@ services:
 
 volumes:
   mysql_data:
+  course_uploads:

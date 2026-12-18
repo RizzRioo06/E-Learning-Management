@@ -1,31 +1,31 @@
 /* ============================================
    Admin Dashboard Container
    ============================================ */
-.admin-dashboard-container {
+:where(.workspace-ui) .admin-dashboard-container {
   min-height: 100vh;
-  background: #f6fbfd;
+  background: var(--canvas);
 }
 
-.admin-dashboard-content {
+:where(.workspace-ui) .admin-dashboard-content {
   min-width: 0;
 }
 
 /* ============================================
    Table Styles
    ============================================ */
-.clickable-row {
+:where(.workspace-ui) .clickable-row {
   cursor: pointer;
   transition: background-color 0.2s ease;
 }
 
-.clickable-row:hover {
+:where(.workspace-ui) .clickable-row:hover {
   background-color: #f8f9fa;
 }
 
 /* ============================================
    Modal Styles
    ============================================ */
-.modal-backdrop {
+:where(.workspace-ui) .modal-backdrop {
   background: #685EE254 !important;
   position: fixed;
   top: 0;
@@ -39,7 +39,7 @@
   padding: 1rem;
 }
 
-.modal-backdrop .modal-dialog {
+:where(.workspace-ui) .modal-backdrop .modal-dialog {
   margin: auto !important;
   max-width: 800px;
   width: 100%;
@@ -51,79 +51,79 @@
 }
 
 @media (max-width: 900px) {
-  .modal-backdrop .modal-dialog {
+  :where(.workspace-ui) .modal-backdrop .modal-dialog {
     transform: none !important;
   }
 }
 
-.modal-dialog-scrollable {
+:where(.workspace-ui) .modal-dialog-scrollable {
   max-height: 90vh;
   overflow-y: auto;
 }
 
-.modal-body-scrollable {
+:where(.workspace-ui) .modal-body-scrollable {
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.modal-backdrop .modal-header {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+:where(.workspace-ui) .modal-backdrop .modal-header {
+  background: var(--accent) !important;
   color: white;
   padding: 1.25rem 1.5rem;
   border-bottom: none;
   border-top-left-radius: 12px;
   border-top-right-radius: 12px;
-  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
-.modal-backdrop .modal-header .modal-title {
+:where(.workspace-ui) .modal-backdrop .modal-header .modal-title {
   color: white;
   font-weight: 600;
   font-size: 1.25rem;
 }
 
-.modal-backdrop .modal-header .btn-close {
+:where(.workspace-ui) .modal-backdrop .modal-header .btn-close {
   filter: invert(1) brightness(2);
   opacity: 0.9;
 }
 
-.modal-backdrop .modal-header .btn-close:hover {
+:where(.workspace-ui) .modal-backdrop .modal-header .btn-close:hover {
   opacity: 1;
 }
 
 /* ============================================
    Detail Section Styles
    ============================================ */
-.detail-section {
+:where(.workspace-ui) .detail-section {
   margin-bottom: 1.5rem;
 }
 
-.detail-label {
+:where(.workspace-ui) .detail-label {
   font-weight: bold;
-  color: #667eea;
+  color: var(--accent);
   /* Matches main page theme color */
 }
 
-.dashboard-main .card-title.text-info {
-  color: #667eea !important;
+:where(.workspace-ui) .dashboard-main .card-title.text-info {
+  color: var(--accent) !important;
 }
 
-.analytics-header h2.text-info {
-  color: #667eea !important;
+:where(.workspace-ui) .analytics-header h2.text-info {
+  color: var(--accent) !important;
 }
 
-.modal-backdrop .detail-section .fw-semibold {
+:where(.workspace-ui) .modal-backdrop .detail-section .fw-semibold {
   font-weight: normal !important;
 }
 
-.modal-backdrop .detail-section p {
+:where(.workspace-ui) .modal-backdrop .detail-section p {
   font-weight: normal;
 }
 
 /* ============================================
    Badge Icon
    ============================================ */
-.badge-icon {
+:where(.workspace-ui) .badge-icon {
   width: 32px;
   height: 32px;
   margin-right: 10px;
@@ -133,7 +133,7 @@
 /* ============================================
    Loading Spinner Container
    ============================================ */
-.loading-container {
+:where(.workspace-ui) .loading-container {
   text-align: center;
   padding: 2rem 0;
 }
@@ -141,7 +141,7 @@
 /* ============================================
    Empty State
    ============================================ */
-.empty-state {
+:where(.workspace-ui) .empty-state {
   color: #6c757d;
   text-align: center;
   margin: 0.5rem 0;
@@ -150,49 +150,49 @@
 /* ============================================
    Module List Styles
    ============================================ */
-.module-list {
-  border-top: 1px solid #e5e7eb;
+:where(.workspace-ui) .module-list {
+  border-top: 1px solid var(--border);
 }
 
-.module-item {
+:where(.workspace-ui) .module-item {
   padding: 12px 0;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border);
   font-size: 1rem;
   color: #333;
   transition: background-color 0.2s ease;
 }
 
-.module-item:hover {
+:where(.workspace-ui) .module-item:hover {
   background-color: #f8f9fa;
 }
 
-.view-modules-btn {
+:where(.workspace-ui) .view-modules-btn {
   font-size: 0.875rem;
   padding: 0.375rem 0.75rem;
   border-radius: 4px;
   font-weight: 500;
-  background-color: #667eea !important;
+  background-color: var(--accent) !important;
   color: white !important;
-  border-color: #667eea !important;
+  border-color: var(--accent) !important;
   transition: all 0.2s ease;
 }
 
-.view-modules-btn:hover {
-  background: linear-gradient(135deg, #667eea, #764ba2) !important;
+:where(.workspace-ui) .view-modules-btn:hover {
+  background: var(--accent) !important;
   color: white !important;
-  border-color: #667eea !important;
+  border-color: var(--accent) !important;
 }
 
-.modal-backdrop .modal-footer .btn-secondary {
-  background: #667eea;
+:where(.workspace-ui) .modal-backdrop .modal-footer .btn-secondary {
+  background: var(--accent);
   color: white;
-  border-color: #667eea;
+  border-color: var(--accent);
   transition: all 0.2s ease;
 }
 
-.modal-backdrop .modal-footer .btn-secondary:hover {
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  border-color: #667eea;
+:where(.workspace-ui) .modal-backdrop .modal-footer .btn-secondary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
   color: white;
 }
 
@@ -200,16 +200,16 @@
    Responsive Design
    ============================================ */
 @media (max-width: 768px) {
-  .modal-dialog-scrollable {
+  :where(.workspace-ui) .modal-dialog-scrollable {
     max-height: 95vh;
     margin: 1rem;
   }
 
-  .modal-body-scrollable {
+  :where(.workspace-ui) .modal-body-scrollable {
     max-height: 75vh;
   }
 
-  .detail-section {
+  :where(.workspace-ui) .detail-section {
     margin-bottom: 1rem;
   }
 }

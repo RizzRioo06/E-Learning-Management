@@ -1,6 +1,13 @@
+import AdminAccessSelect from '../../components/AdminAccessSelect';
+import { adminCapabilities, ADMIN_ACCESS_LEVELS, normalizeAdminPermission } from '../../utils/adminPermissions';
+import WorkspaceSidebar from '../../components/WorkspaceSidebar';
+import PaginatedList from '../../components/PaginatedList';
+import SearchField from '../../components/SearchField';
+import PasswordInput from '../../components/PasswordInput';
+import Icon from '../../components/Icon';
 import { useEffect, useState } from "react";
 import { useToast } from "../../state/ToastContext.jsx";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import apiClient from "../../api/apiClient";
 import { useAuth } from "../../state/AuthContext.jsx";
 import Modal from "../../components/admin/Modal.jsx";
@@ -17,101 +24,34 @@ import "../styles/AdminDashboard.css";
 import CourseModal from "../../components/CourseModal.jsx";
 
 export default function AdminDashboard() {
-  const toast = useToast();
-  const { admin, logout } = useAuth();
+  const { admin, ready } = useAuth();
   const navigate = useNavigate();
   const [tab, setTab] = useState("dashboard");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const capabilities = adminCapabilities(admin?.permissions);
+  const activeTab = tab === "admins" && !capabilities.manageAdmins ? "dashboard" : tab;
 
   useEffect(() => {
-    if (!admin) navigate("/admin/login");
-  }, [admin, navigate]);
+    if (ready && !admin) navigate("/admin/login", { replace: true });
+  }, [admin, ready, navigate]);
 
-  const handleLogout = () => {
-    logout();
-    navigate("/admin/login");
-  };
+  if (!ready || !admin) return <div className="route-loading" role="status">Loading workspace…</div>;
+
 
   return (
     <div className="instructor-dashboard">
-      <header className="dashboard-header">
-        <div className="header-content">
-          <div className="brand">
-            <span className="brand-icon">🎓</span>
-            <span className="brand-name">LearnHub Admin</span>
-          </div>
-          <div className="header-actions">
-            <div className="user-info">
-              <div className="user-avatar">
-                <span>{admin?.firstName?.charAt(0) || "A"}</span>
-              </div>
-              <div className="user-details">
-                <span className="user-name">
-                  {admin?.firstName} {admin?.lastName}
-                </span>
-              </div>
-            </div>
-            <button className="btn-logout" onClick={handleLogout}>
-              Logout
-            </button>
-          </div>
-        </div>
-      </header>
 
-      <div className="dashboard-container">
-        <aside className="dashboard-sidebar">
-          <nav className="sidebar-nav">
-            <button
-              className={`nav-item ${tab === "dashboard" ? "active" : ""}`}
-              onClick={() => setTab("dashboard")}
-            >
-              <span className="nav-icon">🏠</span>
-              Overview
-            </button>
-            <button
-              className={`nav-item ${tab === "admins" ? "active" : ""}`}
-              onClick={() => setTab("admins")}
-            >
-              <span className="nav-icon">🛠️</span>
-              Admins
-            </button>
-            <button
-              className={`nav-item ${tab === "students" ? "active" : ""}`}
-              onClick={() => setTab("students")}
-            >
-              <span className="nav-icon">👨‍🎓</span>
-              Students
-            </button>
-            <button
-              className={`nav-item ${tab === "instructors" ? "active" : ""}`}
-              onClick={() => setTab("instructors")}
-            >
-              <span className="nav-icon">👩‍🏫</span>
-              Instructors
-            </button>
-            <button
-              className={`nav-item ${tab === "courses" ? "active" : ""}`}
-              onClick={() => setTab("courses")}
-            >
-              <span className="nav-icon">📚</span>
-              Courses
-            </button>
-            <button
-              className={`nav-item ${tab === "enrollment" ? "active" : ""}`}
-              onClick={() => setTab("enrollment")}
-            >
-              <span className="nav-icon">📝</span>
-              Enrollment
-            </button>
-          </nav>
-        </aside>
+      <div className={`dashboard-container ${sidebarCollapsed ? "sidebar-collapsed" : ""}`}>
+        <WorkspaceSidebar title="Admin workspace" active={activeTab} onSelect={setTab} collapsed={sidebarCollapsed} onCollapse={setSidebarCollapsed} items={[{id:"dashboard",label:"Overview",icon:"grid"},{id:"admins",label:"Admins",icon:"shield"},{id:"students",label:"Students",icon:"users"},{id:"instructors",label:"Instructors",icon:"users"},{id:"courses",label:"Courses",icon:"book"},{id:"enrollment",label:"Enrollment",icon:"file"}].filter(item => item.id !== "admins" || capabilities.manageAdmins)}/>
 
         <main className="dashboard-main">
-          {tab === "dashboard" && <AdminAnalytics />}
-          {tab === "admins" && <AdminsTab />}
-          {tab === "courses" && <CoursesTab />}
-          {tab === "students" && <StudentsTab />}
-          {tab === "instructors" && <InstructorsTab />}
-          {tab === "enrollment" && <EnrollmentTab />}
+          {capabilities.permission !== "ALL" && <div className="admin-access-notice" role="status"><Icon name="lock" size={16}/><div><strong>{ADMIN_ACCESS_LEVELS.find(option => option.value === capabilities.permission).label}</strong><span>{ADMIN_ACCESS_LEVELS.find(option => option.value === capabilities.permission).description}</span></div></div>}
+          {activeTab === "dashboard" && <AdminAnalytics />}
+          {activeTab === "admins" && <AdminsTab />}
+          {activeTab === "courses" && <CoursesTab canWrite={capabilities.manageContent} />}
+          {activeTab === "students" && <StudentsTab canWrite={capabilities.manageUsers} />}
+          {activeTab === "instructors" && <InstructorsTab canWrite={capabilities.manageUsers} />}
+          {activeTab === "enrollment" && <EnrollmentTab canWrite={capabilities.manageUsers} />}
         </main>
       </div>
     </div>
@@ -133,12 +73,15 @@ function Placeholder({ title }) {
 
 function AdminsTab() {
   const toast = useToast();
+  const { admin: currentAdmin, token: currentToken, login, logout: signOutAdmin } = useAuth();
+  const navigate = useNavigate();
   const { data: list, loading, error, refetch } = useDataFetch("/admins");
   const [form, setForm] = useState({
     firstName: "",
     lastName: "",
     email: "",
     password: "",
+    permissions: "ALL",
   });
   const [deleteState, setDeleteState] = useState({
     id: null,
@@ -158,6 +101,8 @@ function AdminsTab() {
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
 
+  useEffect(() => { setErrorMsg(""); }, [createOpen, editState.open, deleteState.open]);
+
   const createAdmin = async (e) => {
     e.preventDefault();
     setErrorMsg("");
@@ -167,9 +112,10 @@ function AdminsTab() {
         lastName: form.lastName,
         email: form.email,
         password: form.password,
-        permissions: "all",
+        permissions: form.permissions,
       });
-      setForm({ firstName: "", lastName: "", email: "", password: "" });
+      setForm({ firstName: "", lastName: "", email: "", password: "", permissions: "ALL" });
+      setCreateOpen(false);
       refetch();
       toast.add("Admin created successfully");
     } catch (e) {
@@ -193,13 +139,17 @@ function AdminsTab() {
 
   const handleUpdate = async () => {
     try {
-      await apiClient.put(`/admins/${editState.id}`, {
+      const response = await apiClient.put(`/admins/${editState.id}`, {
         firstName: editState.firstName,
         lastName: editState.lastName,
         email: editState.email,
         password: "",
-        permissions: editState.permissions || "all",
+        permissions: normalizeAdminPermission(editState.permissions),
       });
+      if (String(currentAdmin?.adminId) === String(editState.id) && response.data?.data) {
+        if (currentAdmin.email !== response.data.data.email) { signOutAdmin(); navigate('/admin/login', { state: { message: 'Administrator details updated. Please sign in again.' } }); return; }
+        login(response.data.data, currentToken);
+      }
       setEditState({
         open: false,
         id: null,
@@ -222,6 +172,7 @@ function AdminsTab() {
       render: (a) => `${a.firstName} ${a.lastName}`,
     },
     { key: "email", label: "Email" },
+    { key: "permissions", label: "Access", render: item => ADMIN_ACCESS_LEVELS.find(option => option.value === normalizeAdminPermission(item.permissions)).label },
     {
       key: "createdAt",
       label: "Created at",
@@ -273,34 +224,10 @@ function AdminsTab() {
   return (
     <div className="card shadow-sm w-100">
       <div className="card-body">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 gap-2">
+        <div className="list-toolbar">
           <h5 className="card-title m-0 text-info">Admins List</h5>
-          <div className="d-flex align-items-center justify-content-end" style={{ minWidth: "260px" }}>
-            <div className="input-group input-group-sm me-2">
-              <span
-                className="input-group-text"
-                // Use the cyan theme color for the icon box
-                style={{
-                  backgroundColor: "#0dcaf0",
-                  borderColor: "#0dcaf0"
-                }}
-              >
-                {/* Use a clean, white SVG icon instead of the emoji */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="white" viewBox="0 0 16 16">
-                  <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z" />
-                </svg>
-              </span>
-
-              <input
-                type="text"
-                className="form-control"
-                // Use the cyan theme color for the input border
-                style={{ borderColor: "#0dcaf0" }}
-                placeholder="Search..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+          <div className="list-toolbar-actions">
+            <SearchField value={search} onChange={setSearch} label="Search admins" placeholder="Search admins…"/>
             <button
               className="btn btn-info btn-sm text-white"
               onClick={() => setCreateOpen(true)}
@@ -317,7 +244,7 @@ function AdminsTab() {
         {loading ? (
           <p>Loading...</p>
         ) : (
-          <DataTable
+          <DataTable resetKey={search} label="admins"
             columns={columns}
             data={filteredList}
             emptyMessage="No admins found"
@@ -330,7 +257,8 @@ function AdminsTab() {
           title="Create Admin"
         >
           <div className="modal-body">
-            <form className="row g-2" onSubmit={createAdmin}>
+            {errorMsg && <p className="alert alert-danger" role="alert">{errorMsg}</p>}
+            <form id="create-admin-form" className="row g-2" onSubmit={createAdmin}>
               <div className="col-md-6">
                 <input
                   className="form-control"
@@ -364,10 +292,10 @@ function AdminsTab() {
                 />
               </div>
               <div className="col-md-6">
-                <input
+                <PasswordInput
                   className="form-control"
                   placeholder="Password"
-                  type="password"
+
                   value={form.password}
                   onChange={(e) =>
                     setForm({ ...form, password: e.target.value })
@@ -375,6 +303,7 @@ function AdminsTab() {
                   required
                 />
               </div>
+              <div className="col-12"><AdminAccessSelect value={form.permissions} onChange={permissions => setForm({ ...form, permissions })}/></div>
             </form>
           </div>
           <div className="modal-footer">
@@ -384,7 +313,7 @@ function AdminsTab() {
             >
               Cancel
             </button>
-            <button className="btn btn-info text-white" onClick={createAdmin}>
+            <button type="submit" form="create-admin-form" className="btn btn-primary">
               Create
             </button>
           </div>
@@ -396,6 +325,7 @@ function AdminsTab() {
           title="Delete Admin"
         >
           <div className="modal-body">
+            {errorMsg && <p className="alert alert-danger" role="alert">{errorMsg}</p>}
             <p>Please provide a reason for deletion.</p>
             <textarea
               className="form-control"
@@ -440,6 +370,7 @@ function AdminsTab() {
           title="Edit Admin"
         >
           <div className="modal-body">
+            {errorMsg && <p className="alert alert-danger" role="alert">{errorMsg}</p>}
             <div className="row g-2">
               <div className="col-md-6">
                 <input
@@ -473,14 +404,7 @@ function AdminsTab() {
                 />
               </div>
               <div className="col-12">
-                <input
-                  className="form-control"
-                  placeholder="Permissions"
-                  value={editState.permissions}
-                  onChange={(e) =>
-                    setEditState({ ...editState, permissions: e.target.value })
-                  }
-                />
+                <AdminAccessSelect value={editState.permissions} onChange={permissions => setEditState({ ...editState, permissions })}/>
               </div>
             </div>
           </div>
@@ -512,7 +436,7 @@ function AdminsTab() {
   );
 }
 
-function StudentsTab() {
+function StudentsTab({ canWrite = false }) {
   const toast = useToast();
   const { data: list, loading, error, refetch } = useDataFetch("/students");
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -635,7 +559,7 @@ function StudentsTab() {
             View
           </button>
 
-          <button
+          <button disabled={!canWrite}
             className="btn btn-sm btn-outline-danger"
             onClick={() => setDeleteState({ id: s.id, open: true, reason: "" })}
           >
@@ -657,19 +581,10 @@ function StudentsTab() {
   return (
     <div className="card shadow-sm w-100">
       <div className="card-body">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 gap-2">
+        <div className="list-toolbar">
           <h5 className="card-title m-0 text-info">Students List</h5>
-          <div className="d-flex align-items-center justify-content-end" style={{ minWidth: "260px" }}>
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">🔍</span>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search "
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+          <div className="list-toolbar-actions">
+            <SearchField value={search} onChange={setSearch} label="Search students" placeholder="Search students…"/>
           </div>
         </div>
         {error && (
@@ -680,7 +595,7 @@ function StudentsTab() {
         {loading ? (
           <p>Loading...</p>
         ) : (
-          <DataTable
+          <DataTable resetKey={search} label="students"
             columns={columns}
             data={filteredList}
             emptyMessage="No students found"
@@ -701,7 +616,7 @@ function StudentsTab() {
               <h6 className="fw-semibold">1.1 Certificates</h6>
               {details.certificates.length > 0 ? (
                 <div className="list-group">
-                  {details.certificates.map((cert, idx) => (
+                  <PaginatedList items={details.certificates} pageSize={5} label="certificates">{(cert, idx) => (
                     <div key={idx} className="list-group-item">
                       <div>
                         <strong>
@@ -721,7 +636,7 @@ function StudentsTab() {
                         )}
                       </div>
                     </div>
-                  ))}
+                  )}</PaginatedList>
                 </div>
               ) : (
                 <p className="empty-state">No certificates earned yet.</p>
@@ -731,7 +646,7 @@ function StudentsTab() {
               <h6 className="fw-semibold">1.2 Badges</h6>
               {details.badges.length > 0 ? (
                 <div className="list-group">
-                  {details.badges.map((badge, idx) => (
+                  <PaginatedList items={details.badges} pageSize={5} label="badges">{(badge, idx) => (
                     <div key={idx} className="list-group-item">
                       <div className="d-flex align-items-center">
                         {badge.iconUrl && (
@@ -759,7 +674,7 @@ function StudentsTab() {
                         </div>
                       </div>
                     </div>
-                  ))}
+                  )}</PaginatedList>
                 </div>
               ) : (
                 <p className="empty-state">No badges earned yet.</p>
@@ -769,7 +684,7 @@ function StudentsTab() {
           <DetailSection label="2. Enrolled Courses">
             {details.enrollments.length > 0 ? (
               <div className="list-group mt-2">
-                {details.enrollments.map((enrollment, idx) => {
+                <PaginatedList items={details.enrollments} pageSize={5} label="enrollments">{(enrollment, idx) => {
                   const course = details.courses[idx];
                   return (
                     <ListGroupItem
@@ -796,7 +711,7 @@ function StudentsTab() {
                       }
                     />
                   );
-                })}
+                }}</PaginatedList>
               </div>
             ) : (
               <p className="empty-state">No enrolled courses.</p>
@@ -843,7 +758,7 @@ function StudentsTab() {
                   alert("Failed to delete");
                 }
               }}
-              disabled={!deleteState.reason.trim()}
+              disabled={!canWrite || (!deleteState.reason.trim())}
             >
               Delete
             </button>
@@ -854,7 +769,7 @@ function StudentsTab() {
   );
 }
 
-function InstructorsTab() {
+function InstructorsTab({ canWrite = false }) {
   const toast = useToast();
   const { data: list, loading, error, refetch } = useDataFetch("/instructors");
   const [selectedInstructor, setSelectedInstructor] = useState(null);
@@ -924,7 +839,7 @@ function InstructorsTab() {
             View
           </button>
 
-          <button
+          <button disabled={!canWrite}
             className="btn btn-sm btn-outline-danger"
             onClick={() => setDeleteState({ id: i.id, open: true, reason: "" })}
           >
@@ -947,19 +862,10 @@ function InstructorsTab() {
   return (
     <div className="card shadow-sm w-100">
       <div className="card-body">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 gap-2">
+        <div className="list-toolbar">
           <h5 className="card-title m-0 text-info">Instructors List</h5>
-          <div className="d-flex align-items-center justify-content-end" style={{ minWidth: "260px" }}>
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">🔍</span>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search "
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+          <div className="list-toolbar-actions">
+            <SearchField value={search} onChange={setSearch} label="Search instructors" placeholder="Search instructors…"/>
           </div>
         </div>
         {error && (
@@ -970,7 +876,7 @@ function InstructorsTab() {
         {loading ? (
           <p>Loading...</p>
         ) : (
-          <DataTable
+          <DataTable resetKey={search} label="instructors"
             columns={columns}
             data={filteredList}
             emptyMessage="No instructors found"
@@ -999,7 +905,7 @@ function InstructorsTab() {
           <DetailSection label="3. Created Courses">
             {details.courses.length > 0 ? (
               <div className="list-group mt-2">
-                {details.courses.map((course) => (
+                <PaginatedList items={details.courses} pageSize={5} label="courses">{(course) => (
                   <ListGroupItem
                     key={course.courseId}
                     title={course.title}
@@ -1009,7 +915,7 @@ function InstructorsTab() {
                       course.status === "Published" ? "success" : "secondary"
                     }
                   />
-                ))}
+                )}</PaginatedList>
               </div>
             ) : (
               <p className="empty-state">No courses created yet.</p>
@@ -1056,7 +962,7 @@ function InstructorsTab() {
                   alert("Failed to delete");
                 }
               }}
-              disabled={!deleteState.reason.trim()}
+              disabled={!canWrite || (!deleteState.reason.trim())}
             >
               Delete
             </button>
@@ -1067,7 +973,7 @@ function InstructorsTab() {
   );
 }
 
-function CoursesTab() {
+function CoursesTab({ canWrite = false }) {
   const toast = useToast();
   const { data: list, loading, error, refetch } = useDataFetch("/courses");
   const [selectedCourse, setSelectedCourse] = useState(null);
@@ -1219,9 +1125,11 @@ function CoursesTab() {
           >
             View
           </button>
+          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!canWrite} onClick={() => setEditCourse({ open: true, course: c })}>Edit</button>
+          {canWrite && <Link className="btn btn-sm btn-outline-secondary" to={`/instructor/course/${c.courseId}`}>Content</Link>}
 
 
-          <button
+          <button disabled={!canWrite}
             className="btn btn-sm btn-outline-danger"
             onClick={() =>
               setDeleteCourse({ id: c.courseId || c.id, open: true, reason: "" })
@@ -1254,19 +1162,11 @@ function CoursesTab() {
   return (
     <div className="card shadow-sm w-100">
       <div className="card-body">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 gap-2">
+        <div className="list-toolbar">
           <h5 className="card-title m-0 text-info">Courses List</h5>
-          <div className="d-flex align-items-center justify-content-end" style={{ minWidth: "260px" }}>
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">🔍</span>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search "
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+          <div className="list-toolbar-actions">
+            <SearchField value={search} onChange={setSearch} label="Search courses" placeholder="Search courses…"/>
+            {canWrite && <button type="button" className="btn btn-primary" onClick={() => setEditCourse({ open: true, course: null })}>Create</button>}
           </div>
         </div>
         {error && (
@@ -1277,7 +1177,7 @@ function CoursesTab() {
         {loading ? (
           <p>Loading...</p>
         ) : (
-          <DataTable
+          <DataTable resetKey={search} label="courses"
             columns={columns}
             data={filteredList}
             emptyMessage="No courses found"
@@ -1382,7 +1282,7 @@ function CoursesTab() {
             </button>
             <button
               className="btn btn-danger"
-              disabled={!deleteCourse.reason.trim()}
+              disabled={!canWrite || (!deleteCourse.reason.trim())}
               onClick={async () => {
                 try {
                   await apiClient.delete(`/courses/${deleteCourse.id}`, {
@@ -1401,14 +1301,14 @@ function CoursesTab() {
           </div>
         </Modal>
 
-        {editCourse.open && editCourse.course && (
+        {editCourse.open && (
           <CourseModal
             course={editCourse.course}
             onClose={() => setEditCourse({ open: false, course: null })}
             onSuccess={async () => {
               setEditCourse({ open: false, course: null });
               await refetch();
-              toast.add("Course updated successfully");
+              toast.add(editCourse.course ? "Course updated successfully" : "Course created successfully");
             }}
           />
         )}
@@ -1425,11 +1325,11 @@ function CoursesTab() {
               <div>
                 <h5 className="mb-3">Module Title</h5>
                 <div className="module-list">
-                  {modules.list.map((m, idx) => (
+                  <PaginatedList items={modules.list} pageSize={5} label="modules">{(m, idx) => (
                     <div key={m.moduleId || idx} className="module-item">
                       {m.title}
                     </div>
-                  ))}
+                  )}</PaginatedList>
                   {modules.list.length === 0 && (
                     <div className="text-center text-secondary py-3">
                       No modules available
@@ -1567,19 +1467,10 @@ function EnrollmentTab() {
   return (
     <div className="card shadow-sm w-100">
       <div className="card-body">
-        <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-3 gap-2">
+        <div className="list-toolbar">
           <h5 className="card-title m-0 text-info">Enrollment List</h5>
-          <div className="d-flex align-items-center justify-content-end" style={{ minWidth: "260px" }}>
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">🔍</span>
-              <input
-                type="text"
-                className="form-control"
-                placeholder="Search "
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+          <div className="list-toolbar-actions">
+            <SearchField value={search} onChange={setSearch} label="Search enrollments" placeholder="Search enrollments…"/>
           </div>
         </div>
         {error && (
@@ -1595,7 +1486,7 @@ function EnrollmentTab() {
             <p className="mt-2">Loading enrollments...</p>
           </div>
         ) : (
-          <DataTable
+          <DataTable resetKey={search} label="enrollments"
             columns={columns}
             data={filteredEnrollments}
             emptyMessage="No enrollments found"

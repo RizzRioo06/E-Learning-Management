@@ -4,6 +4,8 @@ import com.elearn.lms.dto.AdminRequest;
 import com.elearn.lms.dto.AdminResponse;
 import com.elearn.lms.entity.Admin;
 import com.elearn.lms.repository.AdminRepository;
+import com.elearn.lms.security.AdminPermissions;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.lang.NonNull;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -35,7 +37,7 @@ public class AdminService {
         admin.setLastName(request.getLastName());
         admin.setEmail(request.getEmail());
         admin.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-        admin.setPermissions(request.getPermissions());
+        admin.setPermissions(AdminPermissions.validate(request.getPermissions()));
 
         // Save admin
         Admin savedAdmin = adminRepository.save(admin);
@@ -66,9 +68,13 @@ public class AdminService {
     }
 
     // Update admin
+    @Transactional
     public AdminResponse updateAdmin(@NonNull Long id, @NonNull AdminRequest request) {
-        Admin admin = adminRepository.findById(id)
+        var lockedAdmins = adminRepository.lockForScopeUpdate();
+        Admin admin = lockedAdmins.stream().filter(a -> a.getAdminId().equals(id)).findFirst()
                 .orElseThrow(() -> new RuntimeException("Admin not found with id: " + id));
+        String requestedPermissions = request.getPermissions() == null ? admin.getPermissions() : AdminPermissions.validate(request.getPermissions());
+        protectLastFullAdministrator(admin, requestedPermissions, lockedAdmins);
 
         // Check if email is being changed and if it already exists
         if (!admin.getEmail().equals(request.getEmail()) &&
@@ -82,18 +88,28 @@ public class AdminService {
         if (request.getPassword() != null && !request.getPassword().isEmpty()) {
             admin.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         }
-        admin.setPermissions(request.getPermissions());
+        admin.setPermissions(requestedPermissions);
 
         Admin updatedAdmin = adminRepository.save(admin);
         return new AdminResponse(updatedAdmin);
     }
 
     // Delete admin
+    @Transactional
     public void deleteAdmin(@NonNull Long id) {
-        if (!adminRepository.existsById(id)) {
-            throw new RuntimeException("Admin not found with id: " + id);
+        var lockedAdmins = adminRepository.lockForScopeUpdate();
+        Admin admin = lockedAdmins.stream().filter(a -> a.getAdminId().equals(id)).findFirst()
+            .orElseThrow(() -> new RuntimeException("Admin not found with id: " + id));
+        protectLastFullAdministrator(admin, "READ_ONLY", lockedAdmins);
+        adminRepository.delete(admin);
+    }
+
+    private void protectLastFullAdministrator(Admin admin, String requestedPermissions, List<Admin> all) {
+        if (AdminPermissions.stored(admin.getPermissions()) == AdminPermissions.ALL
+                && AdminPermissions.stored(requestedPermissions) != AdminPermissions.ALL
+                && all.stream().filter(a -> AdminPermissions.stored(a.getPermissions()) == AdminPermissions.ALL).count() <= 1) {
+            throw new IllegalArgumentException("Keep at least one full administrator. Assign full access to another administrator first.");
         }
-        adminRepository.deleteById(id);
     }
 
     public Admin authenticate(String email, String rawPassword) {

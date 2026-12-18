@@ -1,96 +1,72 @@
 package com.elearn.lms.security;
 
+import com.elearn.lms.repository.AdminRepository;
+import com.elearn.lms.repository.StudentRepository;
+import com.elearn.lms.repository.InstructorRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    private final JwtService jwt;
+    private final AdminRepository admins;
+    private final StudentRepository students;
+    private final InstructorRepository instructors;
 
-    private final JwtService jwtService;
-    private final UserDetailsService userDetailsService;
-
-    public JwtAuthenticationFilter(JwtService jwtService, UserDetailsService userDetailsService) {
-        this.jwtService = jwtService;
-        this.userDetailsService = userDetailsService;
+    public JwtAuthenticationFilter(JwtService jwt, AdminRepository admins, StudentRepository students, InstructorRepository instructors) {
+        this.jwt = jwt; this.admins = admins; this.students = students; this.instructors = instructors;
     }
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
-
-        // ✅ Correct way: use servletPath, NOT requestURI
-        String path = request.getServletPath();
-
-        // ✅ PRINT PATH FOR DEBUGGING (optional)
-        System.out.println("ServletPath: " + path);
-
-        // ✅ Skip JWT processing for public auth endpoints & preflight
-        if ("OPTIONS".equalsIgnoreCase(request.getMethod())
-                || path.startsWith("/api/auth/student/forgot-password")
-                || path.startsWith("/api/auth/student/reset-password")
-                || path.startsWith("/api/auth/instructor/forgot-password")
-                || path.startsWith("/api/auth/instructor/reset-password")
-                || path.startsWith("/api/auth/student")   // student signup/login
-                || path.startsWith("/api/auth/instructor") // instructor signup/login
-                || path.startsWith("/health")) {
-
-            filterChain.doFilter(request, response);
-            return;
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+        String header = request.getHeader("Authorization");
+        if (header == null || !header.startsWith("Bearer ") || request.getMethod().equals("OPTIONS") || isLogin(request)) {
+            chain.doFilter(request, response); return;
         }
-
-        // ✅ Extract JWT from Authorization header
-        final String authHeader = request.getHeader("Authorization");
-        final String jwt;
-        final String username;
-
-        // ✅ No token? Skip authentication, continue normally
-        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            filterChain.doFilter(request, response);
-            return;
-        }
-
-        jwt = authHeader.substring(7);
-
         try {
-            username = jwtService.extractUsername(jwt);
-        } catch (Exception e) {
-            filterChain.doFilter(request, response);
+            Claims claims = jwt.parse(header.substring(7));
+            String role = claims.get("role", String.class);
+            if (role == null) throw new IllegalArgumentException();
+            String idClaim = switch (role) { case "ADMIN" -> "adminId"; case "STUDENT" -> "studentId"; case "INSTRUCTOR" -> "instructorId"; default -> throw new IllegalArgumentException(); };
+            Object value = claims.get(idClaim);
+            if (!(value instanceof Number number) || number.longValue() <= 0) throw new IllegalArgumentException();
+            Long id = number.longValue();
+            AccountPrincipal principal = switch (role) {
+                case "ADMIN" -> admins.findById(id).map(a -> new AccountPrincipal(role, a.getAdminId(), a.getEmail(), a.getPasswordHash(), a.getPermissions())).orElseThrow(IllegalArgumentException::new);
+                case "STUDENT" -> students.findById(id).map(a -> new AccountPrincipal(role, a.getId(), a.getEmail(), a.getPasswordHash())).orElseThrow(IllegalArgumentException::new);
+                case "INSTRUCTOR" -> instructors.findById(id).map(a -> new AccountPrincipal(role, a.getId(), a.getEmail(), a.getPasswordHash())).orElseThrow(IllegalArgumentException::new);
+                default -> throw new IllegalArgumentException();
+            };
+            if (!jwt.matchesAccount(claims, principal)) throw new IllegalArgumentException();
+            String path = request.getRequestURI().substring(request.getContextPath().length());
+            if ("ADMIN".equals(role) && !AdminPermissions.stored(principal.permissions()).allows(request.getMethod(), path)) {
+                response.setStatus(403); response.setContentType("application/json");
+                response.getWriter().write("{\"success\":false,\"message\":\"Your administrator access level does not allow this action\",\"accessLevel\":\"" + AdminPermissions.stored(principal.permissions()).name() + "\"}");
+                return;
+            }
+            var context = SecurityContextHolder.createEmptyContext();
+            context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+            SecurityContextHolder.setContext(context);
+        } catch (JwtException | IllegalArgumentException ex) {
+            SecurityContextHolder.clearContext();
+            response.setStatus(401); response.setContentType("application/json");
+            response.getWriter().write("{\"success\":false,\"message\":\"Invalid or expired token; please sign in again\"}");
             return;
         }
+        chain.doFilter(request, response);
+    }
 
-        // ✅ Authenticate the user if needed
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            if (jwtService.isTokenValid(jwt, userDetails.getUsername())) {
-
-                UsernamePasswordAuthenticationToken authToken =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails,
-                                null,
-                                userDetails.getAuthorities()
-                        );
-
-                authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authToken);
-            }
-        }
-
-        // ✅ Continue the filter chain
-        filterChain.doFilter(request, response);
+    private boolean isLogin(HttpServletRequest request) {
+        if (!request.getMethod().equals("POST")) return false;
+        return java.util.Set.of("/api/admins/auth/login", "/api/auth/student/login", "/api/auth/student/signup", "/api/auth/student/forgot-password", "/api/auth/student/reset-password", "/api/auth/instructor/login", "/api/auth/instructor/signup", "/api/auth/instructor/forgot-password", "/api/auth/instructor/reset-password").contains(request.getRequestURI().substring(request.getContextPath().length()));
     }
 }

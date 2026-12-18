@@ -1,120 +1,63 @@
-import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import axios from "axios";
-import "../pages/styles/Auth.css";
+import { useState } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import apiClient from '../api/apiClient';
+import { useAuth } from '../state/AuthContext';
+import Brand from './Brand';
+import Icon from './Icon';
+import PasswordInput from './PasswordInput';
+import { signInErrorMessage } from '../api/authErrors';
+import { clearSession } from '../utils/session';
+import '../pages/styles/Auth.css';
 
-export default function AuthForm({ 
-  userType, // 'student' or 'instructor'
-  title,
-  subtitle,
-  redirectPath,
-  signUpPath
-}) {
+export default function AuthForm({ userType = 'student', title, subtitle, redirectPath, signUpPath }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const location = useLocation();
+  const { login, logout } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
+  const admin = userType === 'admin';
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError('');
     setLoading(true);
-
     try {
-      const endpoint = userType === 'student' 
-        ? "http://localhost:8080/api/auth/student/login" 
-        : "http://localhost:8080/api/auth/instructor/login";
-      
-      const response = await axios.post(endpoint, { email, password });
-
-      // Store token and user data
-      const { token } = response.data;
-      const userData = response.data[userType]; // student or instructor object
-      
-      localStorage.setItem("token", token);
-      localStorage.setItem("user", JSON.stringify(userData));
-      localStorage.setItem("userRole", userType.toUpperCase());
-
-      // Navigate to appropriate page
-      navigate(redirectPath);
+      const endpoint = admin ? '/admins/auth/login' : `/auth/${userType}/login`;
+      const { data } = await apiClient.post(endpoint, { email: email.trim(), password });
+      const user = data[userType];
+      if (!data.token || !user) {
+        setError('LearnHub returned an incomplete sign-in response. Please try again.');
+        return;
+      }
+      if (admin) { clearSession(); login(user, data.token); }
+      else {
+        logout();
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(user));
+        localStorage.setItem('userRole', userType.toUpperCase());
+      }
+      navigate(redirectPath || '/', { replace: true });
     } catch (err) {
-      const errorMsg =
-        err?.response?.data?.message || "Invalid email or password";
-      setError(errorMsg);
-    } finally {
-      setLoading(false);
-    }
-  };
+      setError(signInErrorMessage(err));
+    } finally { setLoading(false); }
+  }
 
-  return (
-    <div className="auth-page">
-      <div className="auth-container">
-        <div className="auth-header">
-          <div className="auth-logo">
-            <span className="logo-icon">🎓</span>
-            <span className="logo-text">LearnHub</span>
-          </div>
-          <h1 className="auth-title">{title}</h1>
-          <p className="auth-subtitle">
-            {subtitle}
-          </p>
-        </div>
-
-        {error && (
-          <div className="error-message">
-            <span className="error-icon">⚠️</span>
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="auth-form">
-          <div className="form-group">
-            <label htmlFor="email">Email Address</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={`${userType}@example.com`}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              required
-            />
-          </div>
-
-          <div className="form-footer">
-            <label className="remember-me">
-              <input type="checkbox" />
-              <span>Remember me</span>
-            </label>
-            <Link
-              to={`/forgot-password?role=${userType.toUpperCase()}`}
-              className="forgot-password"
-            >
-              Forgot password?
-            </Link>
-          </div>
-
-          <button type="submit" className="btn-submit" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
-
-        <div className="auth-switch">
-          Don't have an account? <Link to={signUpPath}>Sign up</Link>
-        </div>
-      </div>
+  return <main className="auth-page">
+    <div className="auth-container">
+      <div className="auth-header"><Brand/><p className="eyebrow">{admin ? 'Administration' : userType === 'instructor' ? 'Instructor workspace' : 'Your learning space'}</p><h1 className="auth-title">{title || 'Welcome back.'}</h1><p className="auth-subtitle">{subtitle || 'Sign in to pick up where you left off.'}</p></div>
+      {location.state?.message && <p className="success-message" role="status">{location.state.message}</p>}
+      {error && <p className="error-message" role="alert" id="signin-error">{error}</p>}
+      <form onSubmit={handleSubmit} className="auth-form" aria-describedby={error ? 'signin-error' : undefined}>
+        <div className="form-group"><label htmlFor="email">Email address</label><input id="email" type="email" name="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} placeholder={`${userType}@example.com`} required/></div>
+        <div className="form-group"><label htmlFor="password">Password</label><PasswordInput id="password" name="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} placeholder="Enter your password" required/></div>
+        {!admin && <div className="form-footer"><Link to={`/forgot-password?role=${userType.toUpperCase()}`}>Forgot password?</Link></div>}
+        <button type="submit" className="btn-submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}{!loading && <Icon name="arrow" size={17}/>}</button>
+      </form>
+      {signUpPath && <p className="auth-switch">New here? <Link to={signUpPath}>Create an account</Link></p>}
+      <div className="auth-role-links" aria-label="Other sign in options">{userType !== 'student' && <Link to="/student/signin">Student</Link>}{userType !== 'instructor' && <Link to="/instructor/signin">Instructor</Link>}{!admin && <Link to="/admin/login">Admin</Link>}</div>
+      <Link className="auth-back" to="/"><Icon name="back" size={15}/>Back to courses</Link>
     </div>
-  );
+  </main>;
 }

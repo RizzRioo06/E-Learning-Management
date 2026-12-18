@@ -1,9 +1,16 @@
+import SearchField from './SearchField';
+import PaginatedList from './PaginatedList';
+import CloseButton from './CloseButton';
+import useDialog from '../hooks/useDialog';
+import Icon from './Icon';
 import { useState, useEffect } from "react";
 import apiClient from "../api/apiClient";
 import QuizModal from "./QuizModal";
 import { useToast } from "../state/ToastContext.jsx";
 
 export default function ContentModal({ module, onClose }) {
+  const [search, setSearch] = useState('');
+  const dialogRef = useDialog(true, onClose);
   const toast = useToast();
   const [contents, setContents] = useState([]);
   const [showCreateContent, setShowCreateContent] = useState(false);
@@ -18,7 +25,7 @@ export default function ContentModal({ module, onClose }) {
 
   const fetchContents = async () => {
     try {
-      const token = localStorage.getItem("token");
+      const token = (localStorage.getItem("auth.token") || localStorage.getItem("token"));
       const response = await apiClient.get(
         `/course-contents/module/${module.moduleId}`,
         {
@@ -35,7 +42,7 @@ export default function ContentModal({ module, onClose }) {
     if (!confirm("Delete this content?")) return;
 
     try {
-      const token = localStorage.getItem("token");
+      const token = (localStorage.getItem("auth.token") || localStorage.getItem("token"));
       await apiClient.delete(`/course-contents/${contentId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -58,16 +65,16 @@ export default function ContentModal({ module, onClose }) {
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        backdropFilter: 'blur(4px)'
+        backdropFilter: "none"
       }}
     >
       <div
-        className="modal-content large"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label="Course content" tabIndex={-1} className="modal-content large"
         onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: 'white',
           borderRadius: '12px',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+          boxShadow: "var(--shadow-sm)",
           width: '90%',
           maxWidth: '760px',
           maxHeight: '90vh',
@@ -79,11 +86,11 @@ export default function ContentModal({ module, onClose }) {
           className="modal-header"
           style={{
             padding: '20px 24px',
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom: "1px solid var(--border)",
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+            background: "var(--accent)"
           }}
         >
           <div>
@@ -107,26 +114,7 @@ export default function ContentModal({ module, onClose }) {
               {module.description}
             </p>
           </div>
-          <button
-            className="modal-close"
-            onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'rgba(255,255,255,0.2)',
-              color: 'white',
-              fontSize: 24,
-              cursor: 'pointer',
-              borderRadius: '50%',
-              width: 40,
-              height: 40,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s'
-            }}
-          >
-            ×
-          </button>
+          <CloseButton aria-label="Close dialog" onClick={onClose}/>
         </div>
 
         <div className="content-section">
@@ -157,7 +145,8 @@ export default function ContentModal({ module, onClose }) {
             </div>
           ) : (
             <div className="contents-list">
-              {contents.map((content, index) => (
+              <SearchField value={search} onChange={setSearch} label="Search lessons"/>
+                <PaginatedList items={contents.filter(item => `${item.title} ${item.description || ''}`.toLowerCase().includes(search.toLowerCase()))} resetKey={search} emptyMessage="No matching lessons" pageSize={5} label="lessons">{(content, index) => (
                 <ContentItem
                   key={content.contentId}
                   content={content}
@@ -176,7 +165,7 @@ export default function ContentModal({ module, onClose }) {
                     setShowQuizModal(true);
                   }}
                 />
-              ))}
+              )}</PaginatedList>
             </div>
           )}
         </div>
@@ -265,6 +254,7 @@ function ContentItem({ content, index, onDelete, onCreateQuiz, onEdit }) {
 }
 
 function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingContent }) {
+  const editorRef = useDialog(true, onClose);
   const [formData, setFormData] = useState({
     title: "",
     type: contentType,
@@ -369,7 +359,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
     setUploadError("");
 
     try {
-      const token = localStorage.getItem("token");
+      const token = (localStorage.getItem("auth.token") || localStorage.getItem("token"));
 
       // If we are editing an existing content
       if (editingContent) {
@@ -545,15 +535,13 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 760, borderRadius: 8, padding: 0, overflow: 'hidden' }}>
-        <div style={{ background: 'linear-gradient(90deg,#6b46c1,#667eea)', padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: '#fff' }}>
+      <div ref={editorRef} role="dialog" aria-modal="true" aria-label="Content editor" tabIndex={-1} className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 760, borderRadius: 8, padding: 0, overflowY: 'auto' }}>
+        <div className="modal-header">
           <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>Add {contentType}</h3>
-          <button onClick={onClose} aria-label="Close" style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.9)', fontSize: 20, lineHeight: 1, cursor: 'pointer', padding: 6, borderRadius: 6 }}>
-            ×
-          </button>
+          <CloseButton onClick={onClose} aria-label="Close"/>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-form" style={{ padding: 22, background: 'linear-gradient(180deg, #fbfbfd, #f7f7fb)' }}>
+        <form onSubmit={handleSubmit} className="modal-form" style={{ padding: 22, background: "var(--surface-muted)" }}>
           <div className="form-group" style={{ marginBottom: 16 }}>
             <label style={{ display: 'block', marginBottom: 8, color: '#374151', fontSize: 13 }}>Title *</label>
             <input
@@ -562,7 +550,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
               placeholder={`${contentType} title`}
               required
-              style={{ width: '100%', padding: '14px 18px', borderRadius: 10, background: '#1f2937', color: '#fff', border: '1px solid rgba(0,0,0,0.12)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.02)' }}
+              style={{ width: '100%', padding: '14px 18px', borderRadius: 10, background: 'var(--surface)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.12)', boxShadow: "var(--shadow-sm)" }}
             />
           </div>
 
@@ -584,7 +572,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                       padding: '10px 12px',
                       borderRadius: 8,
                       border: '1px solid rgba(99,102,241,0.08)',
-                      background: uploadType === 'url' ? 'linear-gradient(90deg,#6b46c1,#667eea)' : '#f3f4f6',
+                      background: uploadType === 'url' ? "var(--accent)" : '#f3f4f6',
                       color: uploadType === 'url' ? '#fff' : '#374151',
                       cursor: 'pointer'
                     }}
@@ -604,7 +592,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                       padding: '10px 12px',
                       borderRadius: 8,
                       border: '1px solid rgba(99,102,241,0.06)',
-                      background: uploadType === 'file' ? 'linear-gradient(90deg,#6b46c1,#667eea)' : '#f3f4f6',
+                      background: uploadType === 'file' ? "var(--accent)" : '#f3f4f6',
                       color: uploadType === 'file' ? '#fff' : '#374151',
                       cursor: 'pointer'
                     }}
@@ -623,15 +611,15 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
                     placeholder="https://youtube.com/watch?v=... or https://vimeo.com/..."
                     required
-                    style={{ width: '100%', padding: '14px 18px', borderRadius: 10, background: '#111827', color: '#fff', border: '1px solid rgba(0,0,0,0.12)' }}
+                    style={{ width: '100%', padding: '14px 18px', borderRadius: 10, background: 'var(--surface)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.12)' }}
                   />
-                  <small style={{ color: '#6b7280', display: 'block', marginTop: 6 }}>Supports YouTube, Vimeo, and direct video URLs</small>
+                  <small style={{ color: "var(--muted)", display: 'block', marginTop: 6 }}>Supports YouTube, Vimeo, and direct video URLs</small>
                 </div>
               ) : (
                 <div className="form-group">
                   <label style={{ display: 'block', marginBottom: 8, color: '#374151', fontSize: 13 }}>Video File *</label>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <label style={{ flex: 1, display: 'block', borderRadius: 10, padding: '12px 14px', background: '#1f2937', color: '#fff', textAlign: 'center', cursor: 'pointer', border: '1px dashed rgba(255,255,255,0.06)' }}>
+                    <label style={{ flex: 1, display: 'block', borderRadius: 10, padding: '12px 14px', background: "var(--text)", color: '#fff', textAlign: 'center', cursor: 'pointer', border: '1px dashed rgba(255,255,255,0.06)' }}>
                       📁 Choose file
                       <input
                         type="file"
@@ -644,7 +632,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     </label>
                     {videoFile && (
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                        <div style={{ padding: '8px 12px', borderRadius: 10, background: '#111827', color: '#e5e7eb', fontSize: 13 }}>
+                        <div style={{ padding: '8px 12px', borderRadius: 10, background: "var(--text)", color: "var(--border)", fontSize: 13 }}>
                           📹 {videoFile.name}
                           <div style={{ color: '#9ca3af', fontSize: 12 }}>{(videoFile.size / (1024 * 1024)).toFixed(2)} MB</div>
                         </div>
@@ -662,7 +650,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                       </div>
                     )}
                   </div>
-                  <small style={{ color: '#6b7280', display: 'block', marginTop: 8 }}>Supported: MP4, AVI, MOV, MKV, WebM (Max 500MB)</small>
+                  <small style={{ color: "var(--muted)", display: 'block', marginTop: 8 }}>Supported: MP4, AVI, MOV, MKV, WebM (Max 500MB)</small>
                 </div>
               )}
             </>
@@ -684,7 +672,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     }}
                     aria-pressed={uploadType === "file"}
                   >
-                    📄 Upload Document
+                    <Icon name="file"/> Upload Document
                   </button>
                   <button
                     type="button"
@@ -710,15 +698,15 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     placeholder="Write your reading content here... (Supports Markdown)"
                     rows="12"
                     required
-                    style={{ width: '100%', padding: '14px 16px', borderRadius: 10, background: '#0f1724', color: '#fff', border: '1px solid rgba(0,0,0,0.12)' }}
+                    style={{ width: '100%', padding: '14px 16px', borderRadius: 10, background: 'var(--surface)', color: 'var(--text)', border: '1px solid rgba(0,0,0,0.12)' }}
                   />
                 </div>
               ) : (
                 <div className="form-group">
                   <label style={{ display: 'block', marginBottom: 8, color: '#374151', fontSize: 13 }}>Document File *</label>
                   <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <label style={{ flex: 1, display: 'block', borderRadius: 10, padding: '12px 14px', background: '#1f2937', color: '#fff', textAlign: 'center', cursor: 'pointer', border: '1px dashed rgba(255,255,255,0.06)' }}>
-                      📄 Choose document
+                    <label style={{ flex: 1, display: 'block', borderRadius: 10, padding: '12px 14px', background: "var(--text)", color: '#fff', textAlign: 'center', cursor: 'pointer', border: '1px dashed rgba(255,255,255,0.06)' }}>
+                      <Icon name="file"/> Choose document
                       <input
                         type="file"
                         accept=".pdf,.doc,.docx,.txt"
@@ -730,8 +718,8 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                     </label>
                     {documentFile && (
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                        <div style={{ padding: '8px 12px', borderRadius: 10, background: '#111827', color: '#e5e7eb', fontSize: 13 }}>
-                          📄 {documentFile.name}
+                        <div style={{ padding: '8px 12px', borderRadius: 10, background: "var(--text)", color: "var(--border)", fontSize: 13 }}>
+                          <Icon name="file"/> {documentFile.name}
                           <div style={{ color: '#9ca3af', fontSize: 12 }}>{(documentFile.size / (1024 * 1024)).toFixed(2)} MB</div>
                         </div>
                         <button
@@ -748,7 +736,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
                       </div>
                     )}
                   </div>
-                  <small style={{ color: '#6b7280', display: 'block', marginTop: 8 }}>Supported: PDF, DOC, DOCX, TXT (Max 50MB)</small>
+                  <small style={{ color: "var(--muted)", display: 'block', marginTop: 8 }}>Supported: PDF, DOC, DOCX, TXT (Max 50MB)</small>
                 </div>
               )}
             </>
@@ -772,15 +760,15 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
 
           {uploadError && (
             <div style={{ marginTop: 8, padding: '10px 12px', background: '#fff6f6', color: '#b91c1c', borderRadius: 8, border: '1px solid rgba(185,28,28,0.08)' }}>
-              ⚠️ {uploadError}
+              <Icon name="alert"/> {uploadError}
             </div>
           )}
 
           <div className="modal-actions" style={{ display: 'flex', gap: 12, justifyContent: 'flex-end', marginTop: 18 }}>
-            <button type="button" onClick={onClose} style={{ padding: '10px 16px', borderRadius: 10, background: '#e6e6ea', border: 'none', color: '#111827', cursor: 'pointer' }}>
+            <button type="button" onClick={onClose} style={{ padding: '10px 16px', borderRadius: 10, background: '#e6e6ea', border: 'none', color: "var(--text)", cursor: 'pointer' }}>
               Cancel
             </button>
-            <button type="submit" disabled={loading} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', background: 'linear-gradient(90deg,#6b46c1,#667eea)', color: '#fff' }}>
+            <button type="submit" disabled={loading} style={{ padding: '10px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', background: "var(--accent)", color: '#fff' }}>
               {loading
                 ? uploadType === "file" && contentType === "VIDEO"
                   ? "Uploading..."

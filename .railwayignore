@@ -1,0 +1,13 @@
+.git/
+**/node_modules/
+**/target/
+**/dist/
+**/.env
+**/.env.*
+**/uploads/
+**/media/
+**/__pycache__/
+**/*.log
+# CLI deployments use explicit service settings instead of legacy config files.
+**/railway.json
+**/railway.toml

@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.EnrollmentRequest;
 import com.elearn.lms.dto.EnrollmentResponse;
 import com.elearn.lms.service.EnrollmentService;
@@ -14,9 +16,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/enrollments")
-@CrossOrigin(origins = "*")
 public class EnrollmentController {
 
     @Autowired
@@ -27,6 +29,7 @@ public class EnrollmentController {
      * POST /api/enrollments
      */
     @PostMapping
+    @PreAuthorize("@access.self('STUDENT', #request.studentId)")
     public ResponseEntity<?> enrollStudent(@Valid @RequestBody EnrollmentRequest request) {
         try {
             EnrollmentResponse enrollment = enrollmentService.enrollStudent(request);
@@ -53,6 +56,7 @@ public class EnrollmentController {
      * GET /api/enrollments/student/{studentId}
      */
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("@access.self('STUDENT', #studentId)")
     public ResponseEntity<?> getEnrollmentsByStudentId(@PathVariable @NonNull Long studentId) {
         try {
             List<EnrollmentResponse> enrollments = enrollmentService.getEnrollmentsByStudentId(studentId);
@@ -74,6 +78,7 @@ public class EnrollmentController {
      * GET /api/enrollments/course/{courseId}
      */
     @GetMapping("/course/{courseId}")
+    @PreAuthorize("@access.manageCourse(#courseId)")
     public ResponseEntity<?> getEnrollmentsByCourseId(@PathVariable @NonNull Long courseId) {
         try {
             List<EnrollmentResponse> enrollments = enrollmentService.getEnrollmentsByCourseId(courseId);
@@ -95,6 +100,7 @@ public class EnrollmentController {
      * GET /api/enrollments/{enrollmentId}
      */
     @GetMapping("/{enrollmentId}")
+    @PreAuthorize("@access.readEnrollment(#enrollmentId)")
     public ResponseEntity<?> getEnrollmentById(@PathVariable @NonNull Long enrollmentId) {
         try {
             EnrollmentResponse enrollment = enrollmentService.getEnrollmentById(enrollmentId);
@@ -120,6 +126,7 @@ public class EnrollmentController {
      * GET /api/enrollments/check?studentId={studentId}&courseId={courseId}
      */
     @GetMapping("/check")
+    @PreAuthorize("@access.self('STUDENT', #studentId) or @access.manageCourse(#courseId)")
     public ResponseEntity<?> checkEnrollment(
             @RequestParam @NonNull Long studentId,
             @RequestParam @NonNull Long courseId) {
@@ -142,6 +149,7 @@ public class EnrollmentController {
      * PATCH /api/enrollments/{enrollmentId}/status
      */
     @PatchMapping("/{enrollmentId}/status")
+    @PreAuthorize("@access.readEnrollment(#enrollmentId)")
     public ResponseEntity<?> updateCompletionStatus(
             @PathVariable @NonNull Long enrollmentId,
             @RequestParam @NonNull String status) {
@@ -170,6 +178,7 @@ public class EnrollmentController {
      * DELETE /api/enrollments/{enrollmentId}
      */
     @DeleteMapping("/{enrollmentId}")
+    @PreAuthorize("@access.readEnrollment(#enrollmentId)")
     public ResponseEntity<?> deleteEnrollment(@PathVariable @NonNull Long enrollmentId) {
         try {
             enrollmentService.deleteEnrollment(enrollmentId);

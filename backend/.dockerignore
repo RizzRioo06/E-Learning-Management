@@ -1,9 +1,9 @@
-target
-.mvn/wrapper/maven-wrapper.jar
-.git
-.gitignore
-*.md
+target/
 .env
-.env.local
 .env.*
-uploads
+.git/
+.idea/
+.vscode/
+uploads/
+media/
+*.log

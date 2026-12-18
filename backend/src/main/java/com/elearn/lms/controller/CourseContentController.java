@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.CourseContentRequest;
 import com.elearn.lms.dto.CourseContentResponse;
 import com.elearn.lms.service.CourseContentService;
@@ -20,9 +22,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/course-contents")
-@CrossOrigin(origins = "*")
 public class CourseContentController {
 
 	@Autowired
@@ -32,6 +34,7 @@ public class CourseContentController {
 	private FileStorageService fileStorageService;
 
 	@PostMapping("/upload")
+	@PreAuthorize("@access.manageModule(#moduleId)")
 	public ResponseEntity<?> uploadFile(
 			@RequestParam("file") MultipartFile file,
 			@RequestParam("moduleId") Long moduleId,
@@ -66,6 +69,7 @@ public class CourseContentController {
 	}
 
 	@GetMapping("/files/{contentType}/{fileName:.+}")
+	@PreAuthorize("permitAll()")
 	public ResponseEntity<Resource> downloadFile(
 			@PathVariable String contentType,
 			@PathVariable String fileName,
@@ -97,6 +101,7 @@ public class CourseContentController {
 	}
 
 	@PostMapping
+	@PreAuthorize("@access.manageModule(#request.moduleId)")
 	public ResponseEntity<?> createContent(@RequestBody CourseContentRequest request) {
 		try {
 			CourseContentResponse content = courseContentService.createContent(request);
@@ -131,6 +136,7 @@ public class CourseContentController {
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("@access.readContent(#id)")
 	public ResponseEntity<?> getContentById(@PathVariable @NonNull Long id) {
 		try {
 			CourseContentResponse content = courseContentService.getContentById(id);
@@ -147,6 +153,7 @@ public class CourseContentController {
 	}
 
 	@GetMapping("/module/{moduleId}")
+	@PreAuthorize("@access.readModule(#moduleId)")
 	public ResponseEntity<?> getContentsByModuleId(@PathVariable @NonNull Long moduleId) {
 		try {
 			List<CourseContentResponse> contents = courseContentService.getContentsByModuleId(moduleId);
@@ -181,6 +188,7 @@ public class CourseContentController {
 	}
 
 	@GetMapping("/module/{moduleId}/type/{contentType}")
+	@PreAuthorize("@access.readModule(#moduleId)")
 	public ResponseEntity<?> getContentsByModuleIdAndType(@PathVariable @NonNull Long moduleId, @PathVariable @NonNull String contentType) {
 		try {
 			List<CourseContentResponse> contents = courseContentService.getContentsByModuleIdAndType(moduleId, contentType);
@@ -198,6 +206,7 @@ public class CourseContentController {
 	}
 
 	@PutMapping("/{id}")
+	@PreAuthorize("@access.manageContent(#id) and (#request.moduleId == null or @access.manageModule(#request.moduleId))")
 	public ResponseEntity<?> updateContent(@PathVariable @NonNull Long id, @RequestBody @NonNull CourseContentRequest request) {
 		try {
 			CourseContentResponse content = courseContentService.updateContent(id, request);
@@ -215,6 +224,7 @@ public class CourseContentController {
 	}
 
 	@DeleteMapping("/{id}")
+	@PreAuthorize("@access.manageContent(#id)")
 	public ResponseEntity<?> deleteContent(@PathVariable @NonNull Long id) {
 		try {
 			courseContentService.deleteContent(id);

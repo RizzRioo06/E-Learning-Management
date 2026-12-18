@@ -26,12 +26,14 @@ public class QuizService {
 	private final QuizAttemptRepository quizAttemptRepository;
 	private final CourseContentRepository courseContentRepository;
 	private final ObjectMapper objectMapper;
+	private final com.elearn.lms.security.AccessControl access;
 
 	public QuizService(
 			QuizRepository quizRepository,
 			QuizQuestionRepository quizQuestionRepository,
 			QuizAttemptRepository quizAttemptRepository,
-			CourseContentRepository courseContentRepository) {
+			CourseContentRepository courseContentRepository, com.elearn.lms.security.AccessControl access) {
+		this.access = access;
 		this.quizRepository = quizRepository;
 		this.quizQuestionRepository = quizQuestionRepository;
 		this.quizAttemptRepository = quizAttemptRepository;
@@ -97,7 +99,7 @@ public class QuizService {
 	public QuizResponse getQuizById(@NonNull Long quizId, boolean includeCorrectAnswers) {
 		Quiz quiz = quizRepository.findById(quizId)
 				.orElseThrow(() -> new RuntimeException("Quiz not found with id: " + quizId));
-		return mapToResponse(quiz, includeCorrectAnswers);
+		return mapToResponse(quiz, includeCorrectAnswers && access.manageQuiz(quiz.getQuizId()));
 	}
 
 	/**
@@ -106,7 +108,7 @@ public class QuizService {
 	public QuizResponse getQuizByContentId(@NonNull Long contentId, boolean includeCorrectAnswers) {
 		Quiz quiz = quizRepository.findByContentId(contentId)
 				.orElseThrow(() -> new RuntimeException("Quiz not found for content id: " + contentId));
-		return mapToResponse(quiz, includeCorrectAnswers);
+		return mapToResponse(quiz, includeCorrectAnswers && access.manageQuiz(quiz.getQuizId()));
 	}
 
 	/**

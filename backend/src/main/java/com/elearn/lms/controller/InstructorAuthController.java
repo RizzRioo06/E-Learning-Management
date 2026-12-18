@@ -70,7 +70,7 @@ public class InstructorAuthController {
     public ResponseEntity<?> login(@Valid @RequestBody InstructorLoginRequest request) {
         return instructorAuthService.authenticate(request)
                 .<ResponseEntity<?>>map(i -> {
-                    String token = jwtService.generateToken(i.getEmail(), Map.of("role", "INSTRUCTOR", "instructorId", i.getId()));
+                    String token = jwtService.generateToken(i.getEmail(), Map.of("role", "INSTRUCTOR", "instructorId", i.getId()), i.getPasswordHash());
                     return ResponseEntity.ok(new InstructorLoginResponse(token, new InstructorResponse(i)));
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED)

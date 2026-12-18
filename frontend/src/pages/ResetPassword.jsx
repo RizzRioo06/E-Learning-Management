@@ -1,3 +1,6 @@
+import PasswordInput from '../components/PasswordInput';
+import Icon from '../components/Icon';
+import Brand from '../components/Brand';
 import { useEffect, useState } from "react";
 import { useSearchParams, Link, useNavigate } from "react-router-dom";
 import apiClient from "../api/apiClient";
@@ -57,11 +60,9 @@ export default function ResetPassword() {
   return (
     <div className="auth-page">
       <div className="auth-container">
+        <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
-          <div className="auth-logo">
-            <span className="logo-icon">🎓</span>
-            <span className="logo-text">LearnHub</span>
-          </div>
+          <Brand/>
           <h1 className="auth-title">Reset Password</h1>
           <p className="auth-subtitle">Enter a new password for your account</p>
         </div>
@@ -69,9 +70,9 @@ export default function ResetPassword() {
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
             <label htmlFor="password">New Password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
+               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -79,9 +80,9 @@ export default function ResetPassword() {
           </div>
           <div className="form-group">
             <label htmlFor="confirm">Confirm Password</label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
+               autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               required
@@ -97,8 +98,8 @@ export default function ResetPassword() {
         </form>
 
         {error && (
-          <div className="error-message">
-            <span className="error-icon">⚠️</span>
+          <div className="error-message" role="alert">
+            <span className="error-icon"><Icon name="alert"/></span>
             {error}
           </div>
         )}

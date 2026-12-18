@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.BadgeRequest;
 import com.elearn.lms.dto.BadgeResponse;
 import com.elearn.lms.dto.UserBadgeResponse;
@@ -10,9 +12,9 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/badges")
-@CrossOrigin(origins = "*")
 public class BadgeController {
 
     private final BadgeService badgeService;
@@ -38,6 +40,7 @@ public class BadgeController {
      * Get all badges
      */
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<BadgeResponse>> getAllBadges() {
         try {
             List<BadgeResponse> responses = badgeService.getAllBadges();
@@ -51,6 +54,7 @@ public class BadgeController {
      * Get a badge by ID
      */
     @GetMapping("/{badgeId}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<BadgeResponse> getBadgeById(@PathVariable Long badgeId) {
         try {
             BadgeResponse response = badgeService.getBadgeById(badgeId);
@@ -64,6 +68,7 @@ public class BadgeController {
      * Award a badge to a student for completing a course
      */
     @PostMapping("/award/student/{studentId}/course/{courseId}")
+    @PreAuthorize("@access.studentCourse(#studentId, #courseId)")
     public ResponseEntity<UserBadgeResponse> awardCourseBadge(
             @PathVariable Long studentId,
             @PathVariable Long courseId) {
@@ -79,6 +84,7 @@ public class BadgeController {
      * Get all badges for a student
      */
     @GetMapping("/student/{studentId}")
+    @PreAuthorize("@access.self('STUDENT', #studentId)")
     public ResponseEntity<List<UserBadgeResponse>> getStudentBadges(@PathVariable Long studentId) {
         try {
             List<UserBadgeResponse> responses = badgeService.getStudentBadges(studentId);

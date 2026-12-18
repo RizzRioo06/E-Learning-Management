@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import 'bootstrap/dist/css/bootstrap.min.css';
 import CourseProgressCard from '../../components/CourseProgressCard';
 import BadgeDisplay from '../../components/BadgeDisplay';
 import CertificatesList from '../../components/CertificatesList';
+import apiClient from '../../api/apiClient';
 
 const StudentDashboard = () => {
   const navigate = useNavigate();
@@ -26,37 +26,25 @@ const StudentDashboard = () => {
         fetchStudentData(user.studentId);
       } else {
         // Not logged in as student, redirect to login
-        navigate('/login');
+        navigate('/student/signin');
       }
     } else {
       // Not logged in, redirect to login
-      navigate('/login');
+      navigate('/student/signin');
     }
   }, [navigate]);
 
   const fetchStudentData = async (id) => {
     setLoading(true);
     try {
-      // Fetch course progress
-      const progressResponse = await fetch(`http://localhost:8080/api/progress/student/${id}`);
-      if (progressResponse.ok) {
-        const progressData = await progressResponse.json();
-        setCourseProgress(progressData);
-      }
-
-      // Fetch badges
-      const badgesResponse = await fetch(`http://localhost:8080/api/badges/student/${id}`);
-      if (badgesResponse.ok) {
-        const badgesData = await badgesResponse.json();
-        setBadges(badgesData);
-      }
-
-      // Fetch certificates
-      const certificatesResponse = await fetch(`http://localhost:8080/api/certificates/student/${id}`);
-      if (certificatesResponse.ok) {
-        const certificatesData = await certificatesResponse.json();
-        setCertificates(certificatesData);
-      }
+      const [progressResponse, badgesResponse, certificatesResponse] = await Promise.all([
+        apiClient.get(`/progress/student/${id}`),
+        apiClient.get(`/badges/student/${id}`),
+        apiClient.get(`/certificates/student/${id}`),
+      ]);
+      setCourseProgress(progressResponse.data);
+      setBadges(badgesResponse.data);
+      setCertificates(certificatesResponse.data);
     } catch (error) {
       console.error('Error fetching student data:', error);
     } finally {
@@ -93,7 +81,7 @@ const StudentDashboard = () => {
       {/* Dashboard Navigation Tabs */}
       <ul className="nav nav-tabs mb-4">
         <li className="nav-item">
-          <button 
+          <button
             className={`nav-link ${activeTab === 'progress' ? 'active' : ''}`}
             onClick={() => setActiveTab('progress')}
           >
@@ -101,7 +89,7 @@ const StudentDashboard = () => {
           </button>
         </li>
         <li className="nav-item">
-          <button 
+          <button
             className={`nav-link ${activeTab === 'badges' ? 'active' : ''}`}
             onClick={() => setActiveTab('badges')}
           >
@@ -109,7 +97,7 @@ const StudentDashboard = () => {
           </button>
         </li>
         <li className="nav-item">
-          <button 
+          <button
             className={`nav-link ${activeTab === 'certificates' ? 'active' : ''}`}
             onClick={() => setActiveTab('certificates')}
           >
@@ -125,7 +113,7 @@ const StudentDashboard = () => {
           <div className="row">
             <div className="col-12">
               <h4 className="mb-3">Your Course Progress</h4>
-              
+
               {courseProgress.length === 0 ? (
                 <div className="alert alert-info">
                   <p className="mb-0">You haven't enrolled in any courses yet.</p>

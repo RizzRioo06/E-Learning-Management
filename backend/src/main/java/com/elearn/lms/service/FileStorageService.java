@@ -4,84 +4,86 @@ import com.elearn.lms.config.FileStorageProperties;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
-import java.net.MalformedURLException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.UUID;
+import java.nio.file.*;
+import java.util.*;
 
 @Service
 public class FileStorageService {
+    private static final Map<String, Set<String>> EXTENSIONS = Map.of(
+        "video", Set.of("mp4", "avi", "mov", "mkv", "webm"),
+        "reading", Set.of("pdf", "doc", "docx", "txt", "ppt", "pptx"),
+        "quiz", Set.of("json"));
+    private final Path root;
 
-	private final Path fileStorageLocation;
+    public FileStorageService(FileStorageProperties properties) {
+        try {
+            Path configured = Paths.get(properties.getUploadDir()).toAbsolutePath().normalize();
+            Files.createDirectories(configured);
+            root = configured.toRealPath();
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not create upload directory", e);
+        }
+    }
 
-	public FileStorageService(FileStorageProperties fileStorageProperties) {
-		this.fileStorageLocation = Paths.get(fileStorageProperties.getUploadDir())
-				.toAbsolutePath().normalize();
-		try {
-			Files.createDirectories(this.fileStorageLocation);
-		} catch (Exception ex) {
-			throw new RuntimeException("Could not create the directory where the uploaded files will be stored.", ex);
-		}
-	}
+    public String storeFile(MultipartFile file, String contentType) {
+        String type = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT);
+        String name = file.getOriginalFilename();
+        if (!EXTENSIONS.containsKey(type) || file.isEmpty() || name == null || name.contains("/") || name.contains("\\") || name.contains("..")) {
+            throw new IllegalArgumentException("Invalid upload type or filename");
+        }
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        if (!EXTENSIONS.get(type).contains(extension)) throw new IllegalArgumentException("Unsupported file extension");
+        String relative = type + "/" + UUID.randomUUID() + "." + extension;
+        Path destination = resolve(relative);
+        try {
+            Files.createDirectories(destination.getParent());
+            resolve(relative);
+            try (var input = file.getInputStream()) {
+                Files.copy(input, destination);
+            }
+            return relative;
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not store upload", e);
+        }
+    }
 
-	public String storeFile(MultipartFile file, String contentType) {
-		// Normalize file name
-		String originalFileName = StringUtils.cleanPath(file.getOriginalFilename());
-		
-		try {
-			// Check if the file's name contains invalid characters
-			if (originalFileName.contains("..")) {
-				throw new RuntimeException("Sorry! Filename contains invalid path sequence " + originalFileName);
-			}
+    private Path resolve(String name) {
+        if (name == null || name.isBlank() || name.contains("\\")) throw new IllegalArgumentException("Invalid file path");
+        Path relative = Paths.get(name);
+        if (relative.isAbsolute()) throw new IllegalArgumentException("Invalid file path");
+        for (Path part : relative) {
+            if (part.toString().equals("..") || part.toString().equals(".")) throw new IllegalArgumentException("Invalid file path");
+        }
+        Path path = root.resolve(relative).normalize();
+        if (!path.startsWith(root) || path.equals(root)) throw new IllegalArgumentException("Invalid file path");
+        Path current = root;
+        for (Path part : root.relativize(path)) {
+            current = current.resolve(part);
+            if (Files.isSymbolicLink(current)) throw new IllegalArgumentException("Symbolic links are not allowed in uploads");
+        }
+        return path;
+    }
 
-			// Generate unique filename
-			String fileExtension = "";
-			int dotIndex = originalFileName.lastIndexOf('.');
-			if (dotIndex > 0) {
-				fileExtension = originalFileName.substring(dotIndex);
-			}
-			
-			String uniqueFileName = UUID.randomUUID().toString() + fileExtension;
-			
-			// Create subdirectory based on content type
-			Path targetLocation = this.fileStorageLocation.resolve(contentType.toLowerCase()).resolve(uniqueFileName);
-			Files.createDirectories(targetLocation.getParent());
-			
-			// Copy file to the target location (Replacing existing file with the same name)
-			Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+    public Resource loadFileAsResource(String name) {
+        Path path = resolve(name);
+        try {
+            if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) throw new IllegalArgumentException("File not found");
+            return new UrlResource(path.toUri());
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not read upload", e);
+        }
+    }
 
-			return contentType.toLowerCase() + "/" + uniqueFileName;
-		} catch (IOException ex) {
-			throw new RuntimeException("Could not store file " + originalFileName + ". Please try again!", ex);
-		}
-	}
-
-	public Resource loadFileAsResource(String fileName) {
-		try {
-			Path filePath = this.fileStorageLocation.resolve(fileName).normalize();
-			Resource resource = new UrlResource(filePath.toUri());
-			if (resource.exists()) {
-				return resource;
-			} else {
-				throw new RuntimeException("File not found " + fileName);
-			}
-		} catch (MalformedURLException ex) {
-			throw new RuntimeException("File not found " + fileName, ex);
-		}
-	}
-
-	public void deleteFile(String fileName) {
-		try {
-			Path filePath = this.fileStorageLocation.resolve(fileName).normalize();
-			Files.deleteIfExists(filePath);
-		} catch (IOException ex) {
-			throw new RuntimeException("Could not delete file " + fileName, ex);
-		}
-	}
+    public void deleteFile(String name) {
+        Path path = resolve(name);
+        try {
+            if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) throw new IllegalArgumentException("Invalid file path");
+            Files.deleteIfExists(path);
+        } catch (IOException e) {
+            throw new IllegalStateException("Could not delete upload", e);
+        }
+    }
 }

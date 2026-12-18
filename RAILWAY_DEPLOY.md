@@ -1,143 +1,149 @@
-# Deploy on Railway (MySQL + backend + frontend)
+# Railway redeploy — portfolio demo
 
-Use **three** Railway services: one **MySQL** database and two **GitHub-based** web services (**backend**, **frontend**). The build failed if everything pointed at the repo root—each app must use its own **Root Directory**.
+The hosted instance is now configured: see [RAILWAY_LIVE.md](RAILWAY_LIVE.md). For that instance, use `sh scripts/railway-redeploy.sh`; the steps below explain setup and migration for another deployment.
 
----
+Deploy three services in a **separate portfolio/demo Railway project or environment**: MySQL, the Spring Boot backend, and the existing React frontend. The public admin has full permissions, so this database must contain fictional demo records only. Existing development data and private admin credentials stay separate.
 
-## 1. Create the project and MySQL
+## 1. Push the prepared code
 
-1. In [Railway](https://railway.app), create a project (e.g. `jubilant-inspiration`).
-2. Click **+ New** → **Database** → **Add MySQL**.
-3. Open the **MySQL** service → **Variables**. You will see values like `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, `MYSQLPASSWORD`, `MYSQLDATABASE` (names may be prefixed by the service name—use what Railway shows).
+Push these local changes to the GitHub branch connected to Railway. Verify that the deployment shows the new commit SHA. Redeploying an older commit does not include these fixes.
 
-Wait until MySQL is **active** before deploying the API.
+The private files `backend/.env.local` and `backend/.env.demo.local` are ignored by Git and excluded from Docker build contexts. Do not upload them to Railway. Railway gets its own variables and a fresh signing key.
 
-### Wire MySQL to the backend (not the frontend)
+## 2. Prepare a separate MySQL database
 
-The **React frontend never talks to MySQL**. Only the **backend** service needs database variables.
+Add a new Railway **MySQL** service for the demo and keep its database volume attached. Leave the existing non-demo MySQL service untouched. No public HTTP domain is needed for MySQL; the backend uses private networking.
 
-On your **backend** Railway service → **Variables**:
+On the new demo MySQL service, run [backend/database/create_portfolio_demo.sql](backend/database/create_portfolio_demo.sql) with administrative database access:
 
-| Variable | How to set |
-|----------|------------|
-| `SPRING_DATASOURCE_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?useSSL=true&allowPublicKeyRetrieval=true&serverTimezone=UTC` — use **Add Reference** for each `${{MySQL.*}}` part (service name may differ, e.g. `MySQL`) |
-| `SPRING_DATASOURCE_USERNAME` | Reference → MySQL → `MYSQLUSER` |
-| `SPRING_DATASOURCE_PASSWORD` | Reference → MySQL → `MYSQLPASSWORD` |
+```sql
+CREATE DATABASE IF NOT EXISTS lms_portfolio_demo
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-Railway’s default database name is often **`railway`** (not `lms_elearn_db`). That is fine: Hibernate `ddl-auto=update` creates tables on first API start.
+Use Railway's connection information with a MySQL client to run this once. The backend's referenced database user needs access to this database. The standard Railway MySQL template supplies `MYSQLHOST`, `MYSQLPORT`, `MYSQLUSER`, and `MYSQLPASSWORD`; use the service's actual values/references.
 
-**Public “Connect” URL** (e.g. `autorack.proxy.rlwy.net:45638`) is for tools on your PC. Prefer **private** references above so the API and DB stay on Railway’s internal network.
+**The database name must be `lms_portfolio_demo`.** The demo seeder checks the actual connected catalog and refuses any other database. Pointing it at Railway's default `railway` database will fail startup intentionally. Changing a MySQL initialization variable after its volume already exists does not create a new database; the create-only SQL above does.
 
-See also: `backend/railway.env.example` and `frontend/railway.env.example`.
+Do not import the legacy `lms_schema.sql`; Hibernate creates the current tables, and the demo profile seeds them transactionally.
 
----
+## 3. Configure backend and frontend services
 
-## 2. Backend (Spring Boot) service
+Connect the correct GitHub repository to two separate services. Set these values in each service's Railway settings:
 
-1. **+ New** → **GitHub Repo** → select **`Nadizeya/E-Learning-Management`** (or your fork).
-2. Open the new service → **Settings**:
-   - **Root Directory:** `backend` ← required  
-   - **Builder:** Dockerfile (Railway will read `backend/railway.toml` when root is `backend`).
-3. **Variables** (add manually or use **Reference** to pull from the MySQL service):
+| Setting | Backend | Frontend |
+|---|---|---|
+| Root Directory | `/backend` | `/frontend` |
+| Build | Auto-detected `Dockerfile` | Auto-detected `Dockerfile` |
+| Start Command | Leave empty | Leave empty |
+| HTTP health check | `/health` | `/health` |
+| Health check timeout | 300 seconds | 300 seconds |
+| Restart policy | On Failure | On Failure |
+| Replicas | 1 | 1 |
+| Persistent volume mount | `/app/uploads/course-content` | None |
 
-   | Variable | Value |
-   |----------|--------|
-   | `SPRING_DATASOURCE_URL` | `jdbc:mysql://MYSQLHOST:PORT/MYSQLDATABASE?useSSL=true&allowPublicKeyRetrieval=true&serverTimezone=UTC` (use your real host/port/db from MySQL variables) |
-   | `SPRING_DATASOURCE_USERNAME` | Same as MySQL user variable |
-   | `SPRING_DATASOURCE_PASSWORD` | Same as MySQL password variable |
-   | `APP_JWT_SECRET` | Strong secret (e.g. `openssl rand -base64 48`) |
-   | `APP_FRONTEND_BASE_URL` | Public URL of your **frontend** on Railway (set after frontend exists), e.g. `https://your-frontend.up.railway.app` |
-   | `FILE_UPLOAD_DIR` | `/app/uploads/course-content` (ephemeral; add a **Volume** later if you need persistence) |
+Attach the backend upload volume before opening the demo to visitors. Database records, seed state, and uploaded lessons should survive redeploys. The API returns healthy only after startup and seeding finish. Both images listen on Railway's `PORT`.
 
-   **Referencing MySQL in Railway:** in the variable value, use **Add Reference** → choose the MySQL service → pick `MYSQLHOST`, etc., so the JDBC URL stays correct if credentials rotate.
+Generate public HTTPS domains for the backend and frontend. Copy those two domains into the variables below. Preconfigure the services and variables before triggering builds; the frontend intentionally fails its build if the backend API URL is missing or invalid.
 
-4. **Networking** → generate a **public domain** for the API. Example: `https://lms-api.up.railway.app` (no trailing slash).
+### Backend variables
 
-5. Redeploy. Check **Deployments** → **Build logs** if it fails.  
-   Health check path: **`/health`** (see `backend/railway.toml`).
+Use [backend/railway.env.example](backend/railway.env.example) in the Variables Raw Editor, replacing the placeholders. These examples assume the new database service is named `MySQL`; change the reference name if yours differs.
 
----
+```dotenv
+SPRING_PROFILES_ACTIVE=demo
+SPRING_DATASOURCE_URL=jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/lms_portfolio_demo?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+SPRING_DATASOURCE_USERNAME=${{MySQL.MYSQLUSER}}
+SPRING_DATASOURCE_PASSWORD=${{MySQL.MYSQLPASSWORD}}
+APP_JWT_SECRET=PASTE_A_NEW_BASE64_SECRET
+APP_FRONTEND_BASE_URL=https://YOUR-FRONTEND.up.railway.app
+CORS_ALLOWED_ORIGINS=https://YOUR-FRONTEND.up.railway.app
+FILE_UPLOAD_DIR=/app/uploads/course-content
+RAILWAY_HEALTHCHECK_TIMEOUT_SEC=300
+```
 
-## 3. Frontend (Vite + nginx) service
+Generate the private signing key locally:
 
-The UI needs the API URL **at image build time** (`VITE_API_BASE_URL`).
+```sh
+openssl rand -base64 48
+```
 
-1. **+ New** → **GitHub Repo** → same repo again (second service).
-2. **Settings** → **Root Directory:** `frontend`
-3. **Variables** → add:
+Paste the output into `APP_JWT_SECRET` on the **backend only**. Keep it stable across ordinary redeploys. The JDBC example is for Railway's encrypted private network; do not replace the private host with a public TCP proxy while leaving these connection settings unchanged.
 
-   | Variable | Example |
-   |----------|--------|
-   | `VITE_API_BASE_URL` | `https://YOUR-BACKEND-PUBLIC-URL.up.railway.app/api` |
+Set each frontend origin to its actual `https://host` value, without a trailing slash or path. For multiple frontend origins, separate `CORS_ALLOWED_ORIGINS` values with commas. Omit private owner bootstrap variables and SMTP credentials; the demo creates its own public accounts and disables email delivery.
 
-   Use your backend **public** URL and end with **`/api`** (same as local `.env.development`).
+### Frontend variable
 
-4. **Networking** → public domain for the site.
-5. Set **`APP_FRONTEND_BASE_URL`** on the **backend** to this frontend URL (scheme + host, no path), then **redeploy the backend** so cookies/CORS assumptions match.
+Use [frontend/railway.env.example](frontend/railway.env.example):
 
-6. Redeploy the frontend after any change to `VITE_API_BASE_URL` (rebuild required).
+```dotenv
+VITE_API_BASE_URL=https://YOUR-BACKEND.up.railway.app/api
+```
 
----
+This is the **public backend domain**, including `/api`. The browser cannot access `*.railway.internal`. No database credentials or signing keys belong in the frontend.
 
-## 4. Quick checklist
+The URL is compiled into the frontend image. Changing it requires rebuilding and redeploying the frontend. Media downloads, authentication, and API calls all use this configured address; the old Cloud Run upload host is no longer used.
 
-| Check | |
-|--------|--|
-| MySQL service is running | |
-| Backend **Root Directory** = `backend` | |
-| Frontend **Root Directory** = `frontend` | |
-| JDBC URL uses Railway MySQL host/port/db | |
-| `VITE_API_BASE_URL` = `https://<backend-host>/api` | |
-| `APP_FRONTEND_BASE_URL` = `https://<frontend-host>` | |
-| `APP_JWT_SECRET` set on backend | |
+### Existing Railway config files
 
----
+The repository retains its matching legacy `railway.json`/`railway.toml` files for existing services. The instructions above use Dockerfile detection and explicit Railway service settings, so new services do not depend on those files.
 
-## 5. Typical errors
+Railway's current documentation deprecates these legacy config files and states that new services cannot opt in; existing file support ends **2027-01-01**. Configure the listed settings in the dashboard and clear any legacy Config File path when migrating an existing service. If you later manage the project as code, import its existing resources with Railway's current IaC workflow before applying a plan; do not apply a new project definition over an existing environment blindly.
 
-### `Railpack could not determine how to build the app` (lists `backend/`, `frontend/` at repo root)
+## 4. Redeploy in order
 
-Railway is building the **whole repository** with **Railpack**, not your Spring or Vite app.
+1. Wait for the demo MySQL service to be healthy and confirm `lms_portfolio_demo` exists.
+2. Deploy the backend from the new commit. Its first start creates the sample data; wait for `/health` to return `200` and `"status":"UP"`.
+3. Build and deploy the frontend with the public API URL configured.
+4. Open the frontend in a fresh browser session, or sign out of the previous session before switching roles.
 
-**Fix (do all of these on the API service):**
+| Role | Login path on your frontend | Email | Password |
+|---|---|---|---|
+| Full admin | `/admin/login` | `admin@demo.learnhub.test` | `LearnHubDemo123!` |
+| Teacher | `/instructor/signin` | `teacher@demo.learnhub.test` | `LearnHubDemo123!` |
+| Student | `/student/signin` | `student@demo.learnhub.test` | `LearnHubDemo123!` |
 
-1. Open the service → **Settings** → **Source** (or **General**).
-2. Set **Root Directory** to **`backend`** (not empty, not `/`). Save.
-3. Open **Settings** → **Build**.
-4. Set **Builder** to **Dockerfile** (not Railpack / Nixpacks). Save.
-5. **Redeploy** (Deployments → ⋮ → Redeploy).
+A redeploy preserves existing demo edits and credentials. It does not overwrite a demo account's changed password or recreate records deleted by a visitor. The public passwords above apply to the fresh/reset dataset.
 
-Repeat for the UI service with Root Directory **`frontend`** and Builder **Dockerfile**.
+## 5. Verify the live deployment
 
-You should **not** have one GitHub service at repo root for both apps. Use **two** web services (plus MySQL), each with its own root directory.
+From this repository, with Python 3 installed:
 
-If Root Directory is correct but Railpack still runs, add variable on that service:
+```sh
+python3 scripts/verify_deployment.py \
+  --frontend https://YOUR-FRONTEND.up.railway.app \
+  --backend https://YOUR-BACKEND.up.railway.app
+```
 
-| Variable | Value |
-|----------|--------|
-| `RAILWAY_DOCKERFILE_PATH` | `Dockerfile` |
+The verifier checks health, frontend bundles and their configured API URL, direct login-page routes, CORS, all three demo logins, student access restrictions, and admin/teacher analytics. It signs in but does not create, delete, or reset records. If visitors changed the public passwords, reset the demo before running the baseline check.
 
-(Only needed if the UI has no Dockerfile option; prefer **Builder → Dockerfile**.)
+Also test one instructor upload and play/download it from the student course player. Redeploy the backend and confirm the upload remains available; this verifies the volume is mounted correctly.
 
----
+## 6. Reset the hosted demo only when needed
 
-- **Build failed during “Build image”**  
-  - Root directory is still **`.`** → set to `backend` or `frontend`.  
-  - Wrong folder → Dockerfile must sit in that root (`backend/Dockerfile` / `frontend/Dockerfile`).
+`sh demo.sh reset` resets **local Docker only**. It does not reset Railway.
 
-- **`Access denied for user` / DB connection**  
-  - Wrong `SPRING_DATASOURCE_*` or MySQL not ready. Use **References** from the MySQL service.
+For a hosted reset, stop the demo backend first. On the dedicated demo MySQL service, explicitly drop and recreate only the `lms_portfolio_demo` database:
 
-- **Frontend calls wrong API**  
-  - Re-set `VITE_API_BASE_URL` and **redeploy** the frontend (Vite bakes this in at build time).
+```sql
+DROP DATABASE lms_portfolio_demo;
+CREATE DATABASE lms_portfolio_demo
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
 
-- **Uploads disappear**  
-  - Default disk is ephemeral. Mount a **Volume** on the backend at `/app/uploads/course-content` and keep `FILE_UPLOAD_DIR=/app/uploads/course-content`.
+Clear the demo upload volume if you also want to discard visitor uploads. Generate a new `APP_JWT_SECRET` and redeploy the backend, then verify the three baseline logins. Never run the reset SQL against a service holding real users. No public reset endpoint or automatic reset schedule is enabled.
 
----
+## Troubleshooting
 
-## 6. Costs
+- **Railpack builds the repository root:** set the service Root Directory to `/backend` or `/frontend`; each contains its own Dockerfile. Remove stale build/start overrides.
+- **Demo catalog guard fails:** create `lms_portfolio_demo` and point the JDBC URL at it. Do not disable the guard or aim it at existing non-demo data.
+- **Non-empty database without seed marker:** this is an existing/imported database, not a fresh demo. Use a new demo database; reset only if its records are disposable.
+- **Frontend build rejects the API URL:** configure an absolute HTTP(S) backend URL ending in `/api` before building.
+- **CORS rejection:** backend origins must match the frontend's exact HTTPS origin. Redeploy the backend after updating them.
+- **Login/media calls go to the old host:** confirm the new commit deployed, rebuild the frontend with the correct URL, and refresh its HTML shell.
+- **Uploads disappear:** verify the backend volume mount and `FILE_UPLOAD_DIR` are both `/app/uploads/course-content`.
+- **Health checks fail:** leave custom Start Command empty, use `/health`, and let Railway supply `PORT`. Check backend logs for database/seed errors.
 
-Railway’s free/trial tier is limited ([pricing](https://railway.app/pricing)). MySQL + two web services can use credits quickly—monitor usage in the dashboard.
+## Official references
 
-For more detail on Docker builds, see [Railway Dockerfiles](https://docs.railway.com/guides/dockerfiles).
+Checked against Railway documentation on 2026-12-18: [monorepo service roots](https://docs.railway.com/deployments/monorepo), [Dockerfiles and build arguments](https://docs.railway.com/builds/dockerfiles), [MySQL references](https://docs.railway.com/databases/mysql), [private networking](https://docs.railway.com/networking/private-networking), [volumes](https://docs.railway.com/volumes), [health checks](https://docs.railway.com/deployments/healthchecks), and [legacy config migration](https://docs.railway.com/infrastructure-as-code).

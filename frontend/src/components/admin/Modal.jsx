@@ -1,20 +1,13 @@
+import CloseButton from '../CloseButton';
+import { useId } from 'react';
+import Dialog from '../Dialog';
+
 export default function Modal({ show, onClose, title, children, size = '' }) {
-  if (!show) return null
-
-  return (
-    <div className="modal d-block modal-backdrop" tabIndex="-1" onClick={onClose}>
-      <div className={`modal-dialog ${size ? `modal-${size}` : ''} modal-dialog-centered`} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-content">
-          {title && (
-            <div className="modal-header">
-              <h5 className="modal-title">{title}</h5>
-              <button type="button" className="btn-close" onClick={onClose}></button>
-            </div>
-          )}
-          {children}
-        </div>
-      </div>
+  const titleId = useId();
+  return <Dialog open={show} onClose={onClose} label="Manage record" labelledBy={title ? titleId : undefined} className={`workspace-ui dialog-${size}`}>
+    <div className="modal-content">
+      {title && <div className="modal-header"><h2 className="modal-title" id={titleId}>{title}</h2><CloseButton onClick={onClose} aria-label="Close dialog"/></div>}
+      {children}
     </div>
-  )
+  </Dialog>;
 }
-

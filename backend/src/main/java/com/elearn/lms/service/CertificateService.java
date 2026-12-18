@@ -27,12 +27,15 @@ public class CertificateService {
     private final com.elearn.lms.service.BadgeService badgeService;
     private final StudentRepository studentRepository;
 
+    private final CompletionPolicy completionPolicy;
+
     public CertificateService(CertificateRepository certificateRepository,
                              CourseRepository courseRepository,
                              EnrollmentRepository enrollmentRepository,
                              com.elearn.lms.repository.InstructorRepository instructorRepository,
                              com.elearn.lms.service.BadgeService badgeService,
-                             StudentRepository studentRepository) {
+                             StudentRepository studentRepository, CompletionPolicy completionPolicy) {
+        this.completionPolicy = completionPolicy;
         this.certificateRepository = certificateRepository;
         this.courseRepository = courseRepository;
         this.enrollmentRepository = enrollmentRepository;
@@ -51,6 +54,8 @@ public class CertificateService {
         if (existingCert.isPresent()) {
             return createCertificateResponse(existingCert.get());
         }
+
+        completionPolicy.requireComplete(studentId, courseId);
 
         // Get enrollment
         Optional<Enrollment> enrollment = enrollmentRepository.findByStudentIdAndCourseId(studentId, courseId);

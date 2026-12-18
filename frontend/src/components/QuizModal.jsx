@@ -1,7 +1,10 @@
+import CloseButton from './CloseButton';
+import useDialog from '../hooks/useDialog';
 import { useState, useEffect } from 'react'
 import apiClient from '../api/apiClient'
 
 export default function QuizModal({ content, onClose, onSuccess }) {
+  const dialogRef = useDialog(true, onClose);
   const [formData, setFormData] = useState({
     title: content?.title || '',
     maxScore: 100.0,
@@ -20,7 +23,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
 
   const checkExistingQuiz = async () => {
     try {
-      const token = localStorage.getItem('token')
+      const token = (localStorage.getItem('auth.token') || localStorage.getItem('token'))
       const response = await apiClient.get(
         `/quizzes/content/${content.contentId}?includeCorrectAnswers=true`,
         { headers: { Authorization: `Bearer ${token}` } }
@@ -107,10 +110,10 @@ export default function QuizModal({ content, onClose, onSuccess }) {
     const updatedQuestions = [...formData.questions]
     const currentQuestion = updatedQuestions[questionIndex]
     const currentCorrectAnswer = parseInt(currentQuestion.correctAnswer)
-    
+
     // Filter out the removed option
     const filteredOptions = currentQuestion.options.filter((_, i) => i !== optionIndex)
-    
+
     // Adjust correctAnswer index if needed
     let newCorrectAnswer = currentQuestion.correctAnswer
     if (!isNaN(currentCorrectAnswer)) {
@@ -123,7 +126,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
       }
       // If correct answer was before the removed option, keep it the same
     }
-    
+
     updatedQuestions[questionIndex] = {
       ...currentQuestion,
       options: filteredOptions,
@@ -169,13 +172,13 @@ export default function QuizModal({ content, onClose, onSuccess }) {
         setError(`Question ${i + 1}: Invalid correct answer format`)
         return false
       }
-      
+
       // Check if the index is within bounds
       if (correctIndex < 0 || correctIndex >= question.options.length) {
         setError(`Question ${i + 1}: Invalid correct answer index`)
         return false
       }
-      
+
       // Check if the selected option is not empty
       if (!question.options[correctIndex] || !question.options[correctIndex].trim()) {
         setError(`Question ${i + 1}: The selected correct answer option is empty. Please select a different option.`)
@@ -197,22 +200,22 @@ export default function QuizModal({ content, onClose, onSuccess }) {
     setLoading(true)
 
     try {
-      const token = localStorage.getItem('token')
+      const token = (localStorage.getItem('auth.token') || localStorage.getItem('token'))
 
       // Prepare questions with only non-empty options
       // IMPORTANT: Map correctAnswer index to match filtered options
       const preparedQuestions = formData.questions.map(q => {
         const originalOptions = q.options
         const validOptions = originalOptions.filter(opt => opt.trim())
-        
+
         // Find the original correct answer option
         const originalCorrectIndex = parseInt(q.correctAnswer)
         let mappedCorrectAnswer = q.correctAnswer
-        
+
         if (!isNaN(originalCorrectIndex) && originalCorrectIndex >= 0 && originalCorrectIndex < originalOptions.length) {
           // Get the text of the correct answer option
           const correctOptionText = originalOptions[originalCorrectIndex]?.trim()
-          
+
           if (correctOptionText) {
             // Find the index of this option in the filtered array
             const newIndex = validOptions.findIndex(opt => opt.trim() === correctOptionText)
@@ -231,22 +234,22 @@ export default function QuizModal({ content, onClose, onSuccess }) {
           // Invalid index, default to 0
           mappedCorrectAnswer = validOptions.length > 0 ? '0' : ''
         }
-        
+
         const prepared = {
           questionText: q.questionText.trim(),
           options: validOptions,
           correctAnswer: mappedCorrectAnswer
         }
-        
+
         console.log(`Question "${prepared.questionText.substring(0, 30)}...":`)
         console.log(`  - Original correct answer index: ${q.correctAnswer}`)
         console.log(`  - Mapped correct answer index: ${mappedCorrectAnswer}`)
         console.log(`  - Correct answer text: "${validOptions[parseInt(mappedCorrectAnswer)] || 'N/A'}"`)
         console.log(`  - Total valid options: ${validOptions.length}`)
-        
+
         return prepared
       })
-      
+
       console.log('=== PREPARED QUESTIONS FOR SUBMISSION ===')
       preparedQuestions.forEach((q, idx) => {
         console.log(`Question ${idx + 1}:`, {
@@ -288,7 +291,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
         // Update existing quiz
         console.log('Updating existing quiz ID:', existingQuiz.quizId)
         response = await apiClient.put(`/quizzes/${existingQuiz.quizId}`, payload, {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
@@ -298,7 +301,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
         // Create new quiz
         console.log('Creating new quiz...')
         response = await apiClient.post('/quizzes', payload, {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
@@ -335,16 +338,16 @@ export default function QuizModal({ content, onClose, onSuccess }) {
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        backdropFilter: 'blur(4px)'
+        backdropFilter: "none"
       }}
     >
       <div
-        className="modal-content large"
+        ref={dialogRef} role="dialog" aria-modal="true" aria-label="Quiz editor" tabIndex={-1} className="modal-content large"
         onClick={(e) => e.stopPropagation()}
         style={{
           backgroundColor: 'white',
           borderRadius: '12px',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+          boxShadow: "var(--shadow-sm)",
           width: '90%',
           maxWidth: '900px',
           maxHeight: '90vh',
@@ -356,11 +359,11 @@ export default function QuizModal({ content, onClose, onSuccess }) {
           className="modal-header"
           style={{
             padding: '20px 24px',
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom: "1px solid var(--border)",
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+            background: "var(--accent)"
           }}
         >
           <h2
@@ -373,26 +376,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
           >
             {existingQuiz ? '✏️ Edit Quiz' : '➕ Create Quiz'}
           </h2>
-          <button
-            className="modal-close"
-            onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'rgba(255,255,255,0.2)',
-              color: 'white',
-              fontSize: 24,
-              width: 40,
-              height: 40,
-              borderRadius: '50%',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s'
-            }}
-          >
-            ×
-          </button>
+          <CloseButton aria-label="Close dialog" onClick={onClose}/>
         </div>
 
         {error && <div className="error-message">{error}</div>}

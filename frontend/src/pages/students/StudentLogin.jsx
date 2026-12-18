@@ -1,3 +1,4 @@
+import PasswordInput from '../../components/PasswordInput';
 import { useState } from 'react'
 import apiClient from '../../api/apiClient'
 
@@ -26,7 +27,7 @@ export default function StudentLogin() {
       <form onSubmit={onSubmit}>
         <input type="email" name="email" placeholder="Email" value={form.email} onChange={onChange} required />
         <br />
-        <input type="password" name="password" placeholder="Password" value={form.password} onChange={onChange} required />
+        <PasswordInput  name="password" placeholder="Password" value={form.password} onChange={onChange} required />
         <br />
         <button type="submit">Login</button>
       </form>

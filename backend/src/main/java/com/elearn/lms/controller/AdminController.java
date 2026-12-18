@@ -1,5 +1,7 @@
 package com.elearn.lms.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+
 import com.elearn.lms.dto.AdminRequest;
 import com.elearn.lms.dto.AdminResponse;
 import com.elearn.lms.dto.LoginRequest;
@@ -16,9 +18,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@PreAuthorize("hasRole('ADMIN')")
 @RestController
 @RequestMapping("/api/admins")
-@CrossOrigin(origins = "*")
 public class AdminController {
 
     @Autowired
@@ -46,10 +48,11 @@ public class AdminController {
 
     // Admin login -> returns JWT token
     @PostMapping("/auth/login")
+    @PreAuthorize("permitAll()")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         try {
             var admin = adminService.authenticate(request.getEmail(), request.getPassword());
-            var token = jwtService.generateToken(admin.getEmail(), Map.of("role", "ADMIN", "adminId", admin.getAdminId()));
+            var token = jwtService.generateToken(admin.getEmail(), Map.of("role", "ADMIN", "adminId", admin.getAdminId()), admin.getPasswordHash());
             return ResponseEntity.ok(new LoginResponse(token, new AdminResponse(admin)));
         } catch (Exception e) {
             Map<String, Object> errorResponse = new HashMap<>();

@@ -1,3 +1,4 @@
+import Brand from '../components/Brand';
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import apiClient from "../api/apiClient";
@@ -37,11 +38,9 @@ export default function ForgotPassword() {
   return (
     <div className="auth-page">
       <div className="auth-container">
+        <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
-          <div className="auth-logo">
-            <span className="logo-icon">🎓</span>
-            <span className="logo-text">LearnHub</span>
-          </div>
+          <Brand/>
           <h1 className="auth-title">Forgot Password</h1>
           <p className="auth-subtitle">We’ll email you a reset link</p>
         </div>
@@ -62,7 +61,7 @@ export default function ForgotPassword() {
             <label htmlFor="email">Email Address</label>
             <input
               id="email"
-              type="email"
+              type="email" autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required

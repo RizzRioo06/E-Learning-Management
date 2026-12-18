@@ -1,9 +1,8 @@
 import axios from "axios";
 
-const defaultBaseURL = "http://localhost:8080/api";
-const rawBaseURL = import.meta.env.VITE_API_BASE_URL || defaultBaseURL;
+import { resolveApiBaseUrl } from './urls.js';
 
-const baseURL = rawBaseURL.replace(/\/$/, "");
+const baseURL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV);
 
 const apiClient = axios.create({
   baseURL,

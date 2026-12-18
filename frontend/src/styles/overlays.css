@@ -1,0 +1,22 @@
+.dialog-close-button, .workspace-ui .modal-header > .dialog-close-button { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 6px; min-height: 36px; padding: 6px 10px !important; border: 1px solid var(--border) !important; border-radius: 6px; background: var(--surface) !important; color: var(--muted) !important; opacity: 1; filter: none; font-size: .75rem; font-weight: 600; transition: border-color .15s, color .15s; }
+.dialog-close-button .app-icon { transition: transform .15s; }
+.dialog-close-button:hover:not(:disabled) { border-color: var(--accent) !important; color: var(--text) !important; }
+.dialog-close-button:hover:not(:disabled) .app-icon { transform: rotate(90deg); }
+.dialog-close-button:active:not(:disabled) { transform: translateY(1px); }
+.dialog-close-button:disabled { opacity: .45; }
+.app-dialog, .workspace-ui .modal-content { border-color: #cdd5c8; animation: dialog-enter .15s ease-out; }
+.app-dialog .modal-header, .workspace-ui .modal-header { position: sticky; top: 0; z-index: 2; border-bottom: 1px solid var(--border); gap: 16px; }
+.app-dialog .modal-footer, .workspace-ui .modal-footer { border-top: 1px solid var(--border); background: var(--surface); }
+.app-dialog .detail-section { margin-bottom: 24px; }
+.app-dialog .detail-label { display: block; font-size: .8rem; font-weight: 700; margin-bottom: 10px; color: var(--muted); text-transform: none; }
+.app-dialog .list-group { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.app-dialog .list-group-item { border: 0; border-bottom: 1px solid var(--border); padding: 16px; background: var(--surface); }
+.app-dialog .list-group-item:last-child { border-bottom: 0; }
+.app-dialog .list-group-item .text-muted { font-size: .8rem; line-height: 1.6; }
+.app-dialog .list-group-item strong { font-size: .9rem; }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .dialog-close-button .app-icon { transition: none; } .app-dialog, .workspace-ui .modal-content { animation: none; } }
+.auth-modal-content > .dialog-close-button { position: absolute; top: 16px; right: 16px; }
+.app-dialog .list-group > .pagination-footer { margin: 0; padding: 12px 16px; border-top: 0; }
+/* Give the dialog its own paint layer above the fixed backdrop in Safari. */
+.app-dialog { z-index: 1; isolation: isolate; opacity: 1; transform: none; animation: none; }

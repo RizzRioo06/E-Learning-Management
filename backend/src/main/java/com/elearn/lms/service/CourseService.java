@@ -19,8 +19,10 @@ public class CourseService {
 
 	private final CourseRepository courseRepository;
 	private final CategoryRepository categoryRepository;
+	private final com.elearn.lms.security.AccessControl access;
 
-	public CourseService(CourseRepository courseRepository, CategoryRepository categoryRepository) {
+	public CourseService(CourseRepository courseRepository, CategoryRepository categoryRepository, com.elearn.lms.security.AccessControl access) {
+		this.access = access;
 		this.courseRepository = courseRepository;
 		this.categoryRepository = categoryRepository;
 	}
@@ -45,6 +47,7 @@ public class CourseService {
 	public List<CourseResponse> getAllCourses() {
 		return courseRepository.findAll()
 			.stream()
+			.filter(course -> access.readCourse(course.getCourseId()))
 			.map(course -> {
 				CourseResponse response = new CourseResponse(course);
 				// Add category information
@@ -79,6 +82,7 @@ public class CourseService {
 	public List<CourseResponse> getCoursesByInstructor(@NonNull Long instructorId) {
 		return courseRepository.findByInstructorId(instructorId)
 			.stream()
+			.filter(course -> access.readCourse(course.getCourseId()))
 			.map(course -> {
 				CourseResponse response = new CourseResponse(course);
 				addCategoryInfo(response);
@@ -90,6 +94,7 @@ public class CourseService {
 	public List<CourseResponse> getCoursesByStatus(@NonNull String status) {
 		return courseRepository.findByStatus(status)
 			.stream()
+			.filter(course -> access.readCourse(course.getCourseId()))
 			.map(course -> {
 				CourseResponse response = new CourseResponse(course);
 				addCategoryInfo(response);

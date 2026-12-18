@@ -1,3 +1,4 @@
+import Icon from '../components/Icon';
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import AuthModal from '../components/auth/AuthModal'
@@ -14,13 +15,13 @@ export default function Landing() {
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [user, setUser] = useState(null)
   const [userRole, setUserRole] = useState(null)
-  
+
   // Check login status on component mount
   useEffect(() => {
     const token = localStorage.getItem("token");
     const storedUserRole = localStorage.getItem("userRole");
     const userData = localStorage.getItem("user");
-    
+
     if (token && storedUserRole && userData) {
       setIsLoggedIn(true);
       setUser(JSON.parse(userData));
@@ -35,20 +36,20 @@ export default function Landing() {
         <div className="container-fluid px-4">
           <div className="navbar-content">
             <a className="navbar-brand" href="/">
-              <span className="brand-icon">🎓</span>
+              <span className="brand-icon"><Icon name="book"/></span>
               LearnHub
             </a>
             <div className="nav-actions">
               <div className="signin-dropdown-wrapper">
                 {isLoggedIn ? (
-                  <button 
+                  <button
                     className="btn btn-signin"
                     onClick={() => navigate(userRole === 'STUDENT' ? '/' : '/instructor/dashboard')}
                   >
                     {userRole === 'STUDENT' ? 'Go to Dashboard' : 'Instructor Dashboard'}
                   </button>
                 ) : (
-                  <button 
+                  <button
                     className="btn btn-signin"
                     onClick={() => setShowDropdown(!showDropdown)}
                   >
@@ -58,7 +59,7 @@ export default function Landing() {
                 )}
                 {showDropdown && (
                   <div className="signin-dropdown">
-                    <button 
+                    <button
                       className="dropdown-item"
                       onClick={() => {
                         setShowDropdown(false);
@@ -66,10 +67,10 @@ export default function Landing() {
                         setShowAuthModal(true);
                       }}
                     >
-                      <span className="item-icon">👨‍🎓</span>
+                      <span className="item-icon"><Icon name="users"/></span>
                       Sign in as Student
                     </button>
-                    <button 
+                    <button
                       className="dropdown-item"
                       onClick={() => {
                         setShowDropdown(false);
@@ -77,7 +78,7 @@ export default function Landing() {
                         setShowAuthModal(true);
                       }}
                     >
-                      <span className="item-icon">👨‍🏫</span>
+                      <span className="item-icon"><Icon name="users"/></span>
                       Sign in as Instructor
                     </button>
                   </div>
@@ -106,13 +107,13 @@ export default function Landing() {
             <div className="hero-buttons">
               isLoggedIn ? (
                 <>
-                  <button 
+                  <button
                     className="btn btn-primary-large"
                     onClick={() => navigate(userRole === 'STUDENT' ? '/' : '/instructor/dashboard')}
                   >
                     {userRole === 'STUDENT' ? 'Go to Dashboard' : 'Instructor Dashboard'}
                   </button>
-                  <button 
+                  <button
                     className="btn btn-secondary-large"
                     onClick={() => {
                       localStorage.removeItem('token');
@@ -129,7 +130,7 @@ export default function Landing() {
                 </>
               ) : (
                 <>
-                  <button 
+                  <button
                     className="btn btn-primary-large"
                     onClick={() => {
                       setAuthModalConfig({ userType: 'student', mode: 'signup' });
@@ -138,7 +139,7 @@ export default function Landing() {
                   >
                     Get Started as Student
                   </button>
-                  <button 
+                  <button
                     className="btn btn-secondary-large"
                     onClick={() => {
                       setAuthModalConfig({ userType: 'instructor', mode: 'signup' });
@@ -174,7 +175,7 @@ export default function Landing() {
           <h2 className="section-title">Why Choose LearnHub?</h2>
           <div className="features-grid">
             <div className="feature-card">
-              <div className="feature-icon">📚</div>
+              <div className="feature-icon"><Icon name="book"/></div>
               <h3>Vast Course Library</h3>
               <p>Access thousands of courses across multiple disciplines</p>
             </div>
@@ -189,7 +190,7 @@ export default function Landing() {
               <p>Flexible learning schedules that fit your lifestyle</p>
             </div>
             <div className="feature-card">
-              <div className="feature-icon">🏆</div>
+              <div className="feature-icon"><Icon name="award"/></div>
               <h3>Certificates</h3>
               <p>Earn recognized certificates upon course completion</p>
             </div>
@@ -202,16 +203,16 @@ export default function Landing() {
         <div className="container">
           <div className="footer-content">
             <div className="footer-brand">
-              <span className="brand-icon">🎓</span>
+              <span className="brand-icon"><Icon name="book"/></span>
               <span className="brand-name">LearnHub</span>
             </div>
             <p className="footer-copyright">© 2025 LearnHub. All rights reserved.</p>
           </div>
         </div>
       </footer>
-      
+
       {/* Auth Modal */}
-      <AuthModal 
+      <AuthModal
         show={showAuthModal}
         onClose={() => {
           setShowAuthModal(false);
@@ -219,7 +220,7 @@ export default function Landing() {
           const token = localStorage.getItem("token");
           const storedUserRole = localStorage.getItem("userRole");
           const userData = localStorage.getItem("user");
-          
+
           if (token && storedUserRole && userData) {
             setIsLoggedIn(true);
             setUser(JSON.parse(userData));
