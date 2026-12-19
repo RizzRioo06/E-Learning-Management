@@ -1,5 +1,5 @@
 import PaginatedList from '../../components/PaginatedList';
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   courseAPI,
@@ -7,6 +7,7 @@ import {
   courseContentAPI,
   progressAPI,
 } from "../../services/api.js";
+import { readSession } from '../../utils/session';
 import QuizPlayer from "../../components/QuizPlayer.jsx";
 import { useToast } from "../../state/ToastContext.jsx";
 
@@ -29,9 +30,8 @@ export default function CoursePlayer() {
   const toast = useToast();
 
   // Fetch student progress from backend
-  const fetchStudentProgress = async (studentId) => {
+  const fetchStudentProgress = useCallback(async (studentId) => {
     try {
-      console.log(`Fetching progress for student ${studentId} in course ${id}`);
 
       // Use the progressAPI service to fetch student progress
       const progressData = await progressAPI.getStudentProgress(id, studentId);
@@ -48,42 +48,36 @@ export default function CoursePlayer() {
       if (progressData.moduleProgress) {
         progressData.moduleProgress.forEach((module) => {
           if (module.completedContentIds) {
-            console.log(
-              `Module ${module.moduleId} completed contents:`,
-              module.completedContentIds
-            );
+
             completedContentIds.push(...module.completedContentIds);
           }
         });
 
         if (completedContentIds.length > 0) {
-          console.log("Setting completed contents:", completedContentIds);
+
           setCompletedContents(completedContentIds);
         }
       }
     } catch (error) {
       console.error("Error fetching student progress:", error);
       // If there's an error fetching progress, we'll still initialize with the modules from fetchCourseData
-      console.log(
-        "Error fetching progress, will initialize after course data is loaded"
-      );
-    }
-  };
 
-  // Function to fetch course data
-  const fetchCourseData = async () => {
+    }
+  }, [id]);
+
+  const fetchCourseData = useCallback(async (learnerId = readSession().user?.studentId) => {
     try {
       setLoading(true);
       // Fetch course details
-      console.log("Fetching course details for ID:", id);
+
       const courseData = await courseAPI.getCourseById(id);
-      console.log("Course data received:", courseData);
+
       setCourse(courseData);
 
       // Fetch course modules
-      console.log("Fetching modules for course ID:", id);
+
       const modulesData = await courseModuleAPI.getModulesByCourseId(id);
-      console.log("Modules data received:", modulesData);
+
       setModules(modulesData);
 
       // Initialize course progress with total modules
@@ -96,17 +90,12 @@ export default function CoursePlayer() {
       // Fetch all contents for all modules
       const allContents = [];
       for (const module of modulesData) {
-        console.log("Fetching contents for module ID:", module.moduleId);
+
         try {
           const moduleContents = await courseContentAPI.getContentsByModuleId(
             module.moduleId
           );
-          console.log(
-            "Contents for module",
-            module.moduleId,
-            ":",
-            moduleContents
-          );
+
           allContents.push(
             ...moduleContents.map((c) => ({
               ...c,
@@ -123,26 +112,25 @@ export default function CoursePlayer() {
           );
         }
       }
-      console.log("All course contents:", allContents);
+
       setContents(allContents);
 
       // Set first content as active
       if (allContents.length > 0) {
         setActiveContentId(allContents[0].contentId);
-        console.log("Active content set to:", allContents[0]);
+
       } else {
         console.warn("No content found for this course");
       }
 
-      // If we have a studentId, fetch the latest progress data
-      if (studentId) {
+      // If we have a learnerId, fetch the latest progress data
+      if (learnerId) {
         try {
-          console.log("Fetching latest progress data for student:", studentId);
+
           const progressData = await progressAPI.getStudentProgress(
             id,
-            studentId
+            learnerId
           );
-          console.log("Latest progress data:", progressData);
 
           // Update progress state with the latest data
           setCourseProgress({
@@ -161,10 +149,7 @@ export default function CoursePlayer() {
             });
 
             if (completedContentIds.length > 0) {
-              console.log(
-                "Setting completed contents from API:",
-                completedContentIds
-              );
+
               setCompletedContents(completedContentIds);
             }
           }
@@ -181,7 +166,9 @@ export default function CoursePlayer() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, toast]);
+
+  // Function to fetch course data
 
   useEffect(() => {
     const loadData = async () => {
@@ -221,7 +208,7 @@ export default function CoursePlayer() {
     };
 
     loadData();
-  }, [id]);
+  }, [id, fetchCourseData, fetchStudentProgress]);
 
   const activeContent = contents.find((c) => c.contentId === activeContentId);
   const activeIndex = contents.findIndex(
@@ -321,18 +308,13 @@ export default function CoursePlayer() {
             parseInt(id)
           );
 
-          console.log("Mark as completed result:", result);
-
           // Update local state
           const updatedCompletedContents = [...completedContents, contentId];
           setCompletedContents(updatedCompletedContents);
 
           // Update progress state if available in the result
           if (result && result.updatedProgress) {
-            console.log(
-              "Updating progress from API response:",
-              result.updatedProgress
-            );
+
             setCourseProgress({
               progressPercentage:
                 result.updatedProgress.progressPercentage || 0,
@@ -402,45 +384,6 @@ export default function CoursePlayer() {
         type: "info",
         title: "Already Completed",
       });
-    }
-  };
-
-  // Check if course is completed to show badge/certificate
-  const checkCourseCompletion = async () => {
-    try {
-      console.log(
-        `Checking course completion for student ${studentId} in course ${id}`
-      );
-
-      // Use the progressAPI service to check course completion
-      const progressData = await progressAPI.getStudentProgress(id, studentId);
-      console.log("Course completion check - progress data:", progressData);
-
-      // Update course progress state with latest data
-      setCourseProgress({
-        progressPercentage: progressData.progressPercentage || 0,
-        completedModules: progressData.completedModules || 0,
-        totalModules: progressData.totalModules || 0,
-      });
-
-      if (progressData.progressPercentage >= 100) {
-        console.log("Course completed! Showing certificate notification");
-        toast.add(
-          "A certificate has been issued for this course. Great job!",
-          {
-            type: "success",
-            title: "Course completed",
-            duration: 3200,
-          }
-        );
-
-        // Force refresh the page to show the certificate link
-        setTimeout(() => {
-          window.location.reload();
-        }, 1500);
-      }
-    } catch (error) {
-      console.error("Error checking course completion:", error);
     }
   };
 
@@ -683,7 +626,7 @@ export default function CoursePlayer() {
                           /(?:v=|youtu\.be\/|embed\/)([\w-]+)/
                         );
                         videoId = ytMatch && ytMatch[1] ? ytMatch[1] : "";
-                      } catch {}
+                      } catch { /* Keep the existing fallback when optional data is unavailable. */ }
                       const embed = videoId
                         ? `https://www.youtube.com/embed/${videoId}`
                         : url;
@@ -712,7 +655,7 @@ export default function CoursePlayer() {
                           /vimeo\.com\/(?:video\/)?(\d+)/
                         );
                         videoId = vmMatch && vmMatch[1] ? vmMatch[1] : "";
-                      } catch {}
+                      } catch { /* Keep the existing fallback when optional data is unavailable. */ }
                       const embed = videoId
                         ? `https://player.vimeo.com/video/${videoId}`
                         : url;

@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useParams, Link } from 'react-router-dom';
 import CertificateView from '../../components/CertificateView';
 import { progressAPI, certificateAPI } from '../../services/api.js';
 import { useToast } from '../../state/ToastContext';
@@ -8,14 +8,12 @@ const CertificateViewPage = () => {
   const { id } = useParams();
   const toast = useToast();
   const [downloading, setDownloading] = useState(false);
-  const navigate = useNavigate();
   const [certificate, setCertificate] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [courseProgress, setCourseProgress] = useState(null);
   const [generatingCertificate, setGeneratingCertificate] = useState(false);
 
-  const fetchCertificate = async () => {
+  const fetchCertificate = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -34,8 +32,6 @@ const CertificateViewPage = () => {
       // First check if the course is completed
       try {
         const progressData = await progressAPI.getStudentProgress(id, user.studentId);
-        console.log('Progress data for certificate:', progressData);
-        setCourseProgress(progressData);
 
         // If course is not completed, show error
         if (!progressData || progressData.progressPercentage < 100) {
@@ -49,10 +45,9 @@ const CertificateViewPage = () => {
       // Try to fetch existing certificate
       try {
         const existingCertificate = await certificateAPI.getCertificateByCourseAndStudent(id, user.studentId);
-        console.log('Existing certificate check:', existingCertificate);
 
         if (existingCertificate) {
-          console.log('Found existing certificate:', existingCertificate);
+
           setCertificate(existingCertificate);
           return;
         }
@@ -63,9 +58,9 @@ const CertificateViewPage = () => {
       // If no certificate exists, try to generate one
       setGeneratingCertificate(true);
       try {
-        console.log(`Generating certificate for student ${user.studentId} and course ${id}`);
+
         const generatedCert = await certificateAPI.generateCertificate(id, user.studentId);
-        console.log('Generated certificate:', generatedCert);
+
         setCertificate(generatedCert);
       } catch (genErr) {
         console.error('Error generating certificate:', genErr);
@@ -79,11 +74,11 @@ const CertificateViewPage = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id]);
 
   useEffect(() => {
     fetchCertificate();
-  }, [id]);
+  }, [fetchCertificate]);
 
   if (loading) {
     return (

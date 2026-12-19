@@ -63,7 +63,7 @@ export default function ResetPassword() {
         <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
           <Brand/>
-          <h1 className="auth-title">Reset Password</h1>
+          <h1 className="auth-title">Reset password</h1>
           <p className="auth-subtitle">Enter a new password for your account</p>
         </div>
 
@@ -79,7 +79,7 @@ export default function ResetPassword() {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="confirm">Confirm Password</label>
+            <label htmlFor="confirm">Confirm password</label>
             <PasswordInput
               id="confirm"
                autoComplete="new-password"
@@ -93,7 +93,7 @@ export default function ResetPassword() {
             className="btn-submit"
             disabled={loading || !token}
           >
-            {loading ? "Resetting..." : "Reset Password"}
+            {loading ? "Resetting..." : "Reset password"}
           </button>
         </form>
 

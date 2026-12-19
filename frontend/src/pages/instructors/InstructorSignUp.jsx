@@ -44,7 +44,7 @@ export default function InstructorSignUp() {
     setLoading(true);
 
     try {
-      const response = await apiClient.post(
+      await apiClient.post(
         "/auth/instructor/signup",
         {
           firstName: formData.firstName,
@@ -74,8 +74,8 @@ export default function InstructorSignUp() {
         <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
           <Brand/>
-          <h1 className="auth-title">Become an Instructor</h1>
-          <p className="auth-subtitle">Share your knowledge with the world</p>
+          <h1 className="auth-title">Create an instructor account</h1>
+          <p className="auth-subtitle">Create courses, organize lessons, and guide your learners.</p>
         </div>
 
         {error && (
@@ -88,7 +88,7 @@ export default function InstructorSignUp() {
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="firstName">First Name</label>
+              <label htmlFor="firstName">First name</label>
               <input
                 id="firstName"
                 name="firstName"
@@ -101,7 +101,7 @@ export default function InstructorSignUp() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="lastName">Last Name</label>
+              <label htmlFor="lastName">Last name</label>
               <input
                 id="lastName"
                 name="lastName"
@@ -115,7 +115,7 @@ export default function InstructorSignUp() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">Email address</label>
             <input
               id="email"
               name="email"
@@ -176,7 +176,7 @@ export default function InstructorSignUp() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">Confirm password</label>
             <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
@@ -189,7 +189,7 @@ export default function InstructorSignUp() {
           </div>
 
           <button type="submit" className="btn-submit" disabled={loading}>
-            {loading ? "Creating account..." : "Create Account"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 

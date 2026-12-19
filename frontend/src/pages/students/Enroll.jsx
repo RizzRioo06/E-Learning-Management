@@ -3,7 +3,7 @@ import CloseButton from '../../components/CloseButton';
 import Dialog from '../../components/Dialog';
 import { useToast } from '../../state/ToastContext';
 import Icon from '../../components/Icon';
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useParams, Link, useSearchParams } from 'react-router-dom'
 import { courseAPI, enrollmentAPI, courseModuleAPI, courseContentAPI, instructorAPI } from '../../services/api.js'
 
@@ -20,10 +20,68 @@ export default function Enroll() {
   const [modules, setModules] = useState([])
   const [moduleLoading, setModuleLoading] = useState(false)
   const [courseContents, setCourseContents] = useState({})
-  const [contentLoading, setContentLoading] = useState(false)
+  const [, setContentLoading] = useState(false)
   const [instructor, setInstructor] = useState(null)
-  const [instructorLoading, setInstructorLoading] = useState(false)
+  const [, setInstructorLoading] = useState(false)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  const fetchModuleContents = useCallback(async (moduleId) => {
+    try {
+      setContentLoading(true)
+      const contentData = await courseContentAPI.getContentsByModuleId(moduleId)
+      const sortedContents = contentData?.length
+        ? [...contentData].sort((a, b) => a.contentOrder - b.contentOrder)
+        : []
+
+      setCourseContents((prev) => ({
+        ...prev,
+        [moduleId]: sortedContents
+      }))
+    } catch (err) {
+      console.error(`Failed to fetch contents for module ${moduleId}:`, err)
+      setCourseContents((prev) => ({
+        ...prev,
+        [moduleId]: []
+      }))
+    } finally {
+      setContentLoading(false)
+    }
+  }, []);
+
+  const fetchCourseModules = useCallback(async (courseId) => {
+    try {
+      setModuleLoading(true)
+      const moduleData = await courseModuleAPI.getModulesByCourseId(courseId)
+
+      if (moduleData?.length) {
+        const sortedModules = [...moduleData].sort((a, b) => a.moduleOrder - b.moduleOrder)
+        setModules(sortedModules)
+        for (const module of sortedModules) {
+          fetchModuleContents(module.moduleId)
+        }
+      } else {
+        setModules([])
+      }
+    } catch (err) {
+      console.error('Failed to fetch modules:', err)
+      setModules([])
+    } finally {
+      setModuleLoading(false)
+    }
+  }, [fetchModuleContents]);
+
+  const fetchInstructor = useCallback(async (instructorId) => {
+    try {
+      setInstructorLoading(true)
+      const instructorData = await instructorAPI.getInstructorById(instructorId)
+      setInstructor(instructorData)
+    } catch (err) {
+      console.error(`Failed to fetch instructor ${instructorId}:`, err)
+      setInstructor(null)
+    } finally {
+      setInstructorLoading(false)
+    }
+  }, []);
 
   useEffect(() => {
     const fetchCourseAndEnrollmentStatus = async () => {
@@ -62,65 +120,7 @@ export default function Enroll() {
     }
 
     fetchCourseAndEnrollmentStatus()
-  }, [id])
-
-  const fetchCourseModules = async (courseId) => {
-    try {
-      setModuleLoading(true)
-      const moduleData = await courseModuleAPI.getModulesByCourseId(courseId)
-
-      if (moduleData?.length) {
-        const sortedModules = [...moduleData].sort((a, b) => a.moduleOrder - b.moduleOrder)
-        setModules(sortedModules)
-        for (const module of sortedModules) {
-          fetchModuleContents(module.moduleId)
-        }
-      } else {
-        setModules([])
-      }
-    } catch (err) {
-      console.error('Failed to fetch modules:', err)
-      setModules([])
-    } finally {
-      setModuleLoading(false)
-    }
-  }
-
-  const fetchInstructor = async (instructorId) => {
-    try {
-      setInstructorLoading(true)
-      const instructorData = await instructorAPI.getInstructorById(instructorId)
-      setInstructor(instructorData)
-    } catch (err) {
-      console.error(`Failed to fetch instructor ${instructorId}:`, err)
-      setInstructor(null)
-    } finally {
-      setInstructorLoading(false)
-    }
-  }
-
-  const fetchModuleContents = async (moduleId) => {
-    try {
-      setContentLoading(true)
-      const contentData = await courseContentAPI.getContentsByModuleId(moduleId)
-      const sortedContents = contentData?.length
-        ? [...contentData].sort((a, b) => a.contentOrder - b.contentOrder)
-        : []
-
-      setCourseContents((prev) => ({
-        ...prev,
-        [moduleId]: sortedContents
-      }))
-    } catch (err) {
-      console.error(`Failed to fetch contents for module ${moduleId}:`, err)
-      setCourseContents((prev) => ({
-        ...prev,
-        [moduleId]: []
-      }))
-    } finally {
-      setContentLoading(false)
-    }
-  }
+  }, [id, fetchCourseModules, fetchInstructor])
 
   const onEnroll = async () => {
 
@@ -187,12 +187,11 @@ export default function Enroll() {
       <div style={{ maxWidth: 900, margin: '10vh auto', textAlign: 'center' }}>
         <h2>Course not found</h2>
         <p>The course you are looking for does not exist.</p>
-        <Link to="/" className="btn btn-primary">Back to Home</Link>
+        <Link to="/" className="btn btn-primary">Back to courses</Link>
       </div>
     )
   }
 
-  const courseColor = course.color || "var(--accent)"
   const courseCategory = course.category?.name || 'General'
   const courseLevel = course.level || 'Beginner'
   const courseDuration = course.duration || '6 weeks'
@@ -409,7 +408,7 @@ export default function Enroll() {
                                     color: "var(--accent)"
                                   }}
                                 >
-                                  {content.contentType === 'VIDEO' ? '▶' : content.contentType === 'QUIZ' ? '❓' : '📄'}
+                                  <Icon name={String(content.contentType).toUpperCase() === 'VIDEO' ? 'play' : String(content.contentType).toUpperCase() === 'QUIZ' ? 'award' : 'file'} size={18}/>
                                 </span>
                                 <div>
                                   <div style={{ fontWeight: 600 }}>{content.title}</div>
@@ -474,5 +473,4 @@ export default function Enroll() {
     </div>
   )
 }
-
 

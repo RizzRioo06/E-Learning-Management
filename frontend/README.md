@@ -1,17 +1,38 @@
-# React + Vite
+# LearnHub frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React application for the student, instructor, and administrator workspaces. Uses JavaScript, Vite, React Router, Axios, Bootstrap, and custom CSS.
 
-Currently, two official plugins are available:
+See the [project overview](../README.md), [local setup](../docs/LOCAL_SETUP.md), and [architecture](../docs/ARCHITECTURE.md) for the full application.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Development
 
-## React Compiler
+With the seeded Docker demo already running, use:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```sh
+npm ci
+npm run dev:demo
+```
 
-## Expanding the ESLint configuration
+Open `http://localhost:5173`; this mode calls the demo API on port 8082. Use `npm run dev` for the normal API on port 8080. Ignored local environment overrides take precedence over checked-in defaults.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
-Testing
+## Checks and build
+
+```sh
+npm test
+npm run lint
+VITE_API_BASE_URL=http://localhost:8082/api npm run build
+```
+
+Use the actual public backend URL for a hosted build. Production requires an explicit `VITE_API_BASE_URL` ending in `/api`. The Docker image runs frontend tests, builds assets, and serves them with Nginx.
+
+## Source layout
+
+- `src/main.jsx`: route definitions and application providers.
+- `src/pages/`: student, instructor, administrator, and account pages.
+- `src/components/`: shared controls, editors, dialogs, and analytics.
+- `src/api/` and `src/services/`: configured HTTP client and API functions.
+- `src/styles/` and `src/pages/styles/`: shared and page-scoped styles.
+- `src/hooks/` and `src/utils/`: shared behavior and pure helpers.
+- `tests/`: Node test-runner suites for frontend helpers and configuration.
+
+The course player is used by students, despite its historical location under `pages/instructors/`.

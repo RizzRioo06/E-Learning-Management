@@ -37,7 +37,6 @@ export default function AdminDashboard() {
 
   if (!ready || !admin) return <div className="route-loading" role="status">Loading workspace…</div>;
 
-
   return (
     <div className="instructor-dashboard">
 
@@ -53,19 +52,6 @@ export default function AdminDashboard() {
           {activeTab === "instructors" && <InstructorsTab canWrite={capabilities.manageUsers} />}
           {activeTab === "enrollment" && <EnrollmentTab canWrite={capabilities.manageUsers} />}
         </main>
-      </div>
-    </div>
-  );
-}
-
-function Placeholder({ title }) {
-  return (
-    <div className="card shadow-sm w-100">
-      <div className="card-body">
-        <h5 className="card-title text-info">{title}</h5>
-        <p className="card-text text-secondary mb-0">
-          APIs not wired yet. Coming soon.
-        </p>
       </div>
     </div>
   );
@@ -97,7 +83,6 @@ function AdminsTab() {
     permissions: "",
   });
   const [errorMsg, setErrorMsg] = useState("");
-  const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -491,17 +476,13 @@ function StudentsTab({ canWrite = false }) {
           `/certificates/student/${studentId}`
         );
         certificates = certRes.data?.data || certRes.data || [];
-      } catch (e) {
-        console.log("Certificates API not available yet");
-      }
+      } catch { /* Keep the existing fallback when optional data is unavailable. */ }
 
       let badges = [];
       try {
         const badgeRes = await apiClient.get(`/badges/student/${studentId}`);
         badges = badgeRes.data?.data || badgeRes.data || [];
-      } catch (e) {
-        console.log("Badges API not available yet");
-      }
+      } catch { /* Keep the existing fallback when optional data is unavailable. */ }
 
       setDetails({
         certificates,
@@ -754,7 +735,7 @@ function StudentsTab({ canWrite = false }) {
                   setDeleteState({ id: null, open: false, reason: "" });
                   refetch();
                   toast.add("Student deleted successfully");
-                } catch (e) {
+                } catch {
                   alert("Failed to delete");
                 }
               }}
@@ -958,7 +939,7 @@ function InstructorsTab({ canWrite = false }) {
                   setDeleteState({ id: null, open: false, reason: "" });
                   refetch();
                   toast.add("Instructor deleted successfully");
-                } catch (e) {
+                } catch {
                   alert("Failed to delete");
                 }
               }}
@@ -1007,7 +988,7 @@ function CoursesTab({ canWrite = false }) {
         const categoriesData = await apiClient.get("/categories");
         const categories =
           categoriesData.data?.data || categoriesData.data || [];
-        console.log("Fetched categories:", categories);
+
         setCategories(categories);
       } catch (error) {
         console.error("Failed to fetch categories:", error);
@@ -1128,7 +1109,6 @@ function CoursesTab({ canWrite = false }) {
           <button type="button" className="btn btn-sm btn-outline-secondary" disabled={!canWrite} onClick={() => setEditCourse({ open: true, course: c })}>Edit</button>
           {canWrite && <Link className="btn btn-sm btn-outline-secondary" to={`/instructor/course/${c.courseId}`}>Content</Link>}
 
-
           <button disabled={!canWrite}
             className="btn btn-sm btn-outline-danger"
             onClick={() =>
@@ -1236,7 +1216,7 @@ function CoursesTab({ canWrite = false }) {
                     );
                     const data = res.data?.data || [];
                     setModules({ open: true, list: data, loading: false });
-                  } catch (e) {
+                  } catch {
                     setModules({ open: true, list: [], loading: false });
                   }
                 }}
@@ -1291,7 +1271,7 @@ function CoursesTab({ canWrite = false }) {
                   setDeleteCourse({ id: null, open: false, reason: "" });
                   refetch();
                   toast.add("Course deleted successfully");
-                } catch (e) {
+                } catch {
                   alert("Failed to delete course");
                 }
               }}
@@ -1391,7 +1371,7 @@ function EnrollmentTab() {
                   courseName:
                     course?.title || `Course ID: ${enrollment.courseId}`,
                 };
-              } catch (e) {
+              } catch {
                 return {
                   ...enrollment,
                   studentName: `${student.firstName} ${student.lastName}`,
@@ -1401,7 +1381,7 @@ function EnrollmentTab() {
             })
           );
           return enrollmentsWithDetails;
-        } catch (e) {
+        } catch {
           return [];
         }
       });
@@ -1435,7 +1415,7 @@ function EnrollmentTab() {
           hour12: false,
         })
         .replace(",", "");
-    } catch (e) {
+    } catch {
       return dateString;
     }
   };

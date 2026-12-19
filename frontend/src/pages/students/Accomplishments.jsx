@@ -1,7 +1,7 @@
 import SearchField from '../../components/SearchField';
 import PaginatedList from '../../components/PaginatedList';
 import Icon from '../../components/Icon';
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { certificateAPI, badgeAPI } from '../../services/api.js'
 
@@ -14,32 +14,46 @@ export default function Accomplishments() {
   const [error, setError] = useState('')
 
   // Function to fetch student badges
-  const fetchStudentBadges = async (studentId) => {
+  const fetchStudentBadges = useCallback(async (studentId) => {
     try {
-      console.log('Fetching badges for student:', studentId);
+
       const badges = await badgeAPI.getStudentBadges(studentId);
-      console.log('Badges data received:', badges);
+
       return badges;
     } catch (error) {
       console.error('Error fetching student badges:', error);
       return [];
     }
-  };
+  }, []);
 
-  // Function to fetch student certificates
-  const fetchStudentCertificates = async (studentId) => {
+  const fetchStudentCertificates = useCallback(async (studentId) => {
     try {
-      console.log('Fetching certificates for student:', studentId);
+
       const certificates = await certificateAPI.getStudentCertificates(studentId);
-      console.log('Certificates data received:', certificates);
+
       return certificates;
     } catch (error) {
       console.error('Error fetching student certificates:', error);
       return [];
     }
-  };
+  }, []);
 
-  const loadAccomplishments = async () => {
+  const getBadgeColor = useCallback((badgeName) => {
+    if (!badgeName) return "var(--accent)"; // Default blue
+
+    const name = badgeName.toLowerCase();
+    if (name.includes('complete') || name.includes('finish')) return '#10b981'; // Green
+    if (name.includes('master') || name.includes('expert')) return '#f59e0b'; // Orange
+    if (name.includes('first') || name.includes('start')) return "var(--accent)"; // Blue
+    if (name.includes('quiz') || name.includes('test')) return "#7b6b40"; // Purple
+
+    // Generate a consistent color based on the badge name
+    const hash = badgeName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const colors = ["var(--accent)", '#0ea5a6', '#f59e0b', "#7b6b40", '#10b981', '#ef4444'];
+    return colors[hash % colors.length];
+  }, []);
+
+  const loadAccomplishments = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
@@ -52,15 +66,12 @@ export default function Accomplishments() {
         // Load accomplishments if we have a studentId
         if (parsedUser.studentId) {
           try {
-            console.log('Loading accomplishments for student:', parsedUser.studentId);
 
             // Fetch badges and certificates from the backend
             const [badgesData, certificatesData] = await Promise.all([
               fetchStudentBadges(parsedUser.studentId),
               fetchStudentCertificates(parsedUser.studentId)
             ]);
-
-            console.log('Fetched data - Badges:', badgesData, 'Certificates:', certificatesData);
 
             // Process badges data
             if (badgesData && badgesData.length > 0) {
@@ -73,10 +84,10 @@ export default function Accomplishments() {
                 earnedAt: badge.earnedAt,
                 color: getBadgeColor(badge.badgeName)
               }));
-              console.log('Processed badges:', processedBadges);
+
               setBadges(processedBadges);
             } else {
-              console.log('No badges found');
+
               setBadges([]);
             }
 
@@ -90,10 +101,10 @@ export default function Accomplishments() {
                 issueDate: new Date(cert.issueDate).toLocaleDateString(),
                 certId: cert.uniqueCode
               }));
-              console.log('Processed certificates:', processedCertificates);
+
               setCertificates(processedCertificates);
             } else {
-              console.log('No certificates found');
+
               setCertificates([]);
             }
           } catch (err) {
@@ -118,28 +129,15 @@ export default function Accomplishments() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate, fetchStudentBadges, fetchStudentCertificates, getBadgeColor]);
+
+  // Function to fetch student certificates
 
   useEffect(() => {
     loadAccomplishments();
-  }, [navigate]);
+  }, [loadAccomplishments]);
 
   // Helper function to assign colors to badges based on name
-  const getBadgeColor = (badgeName) => {
-    if (!badgeName) return "var(--accent)"; // Default blue
-
-    const name = badgeName.toLowerCase();
-    if (name.includes('complete') || name.includes('finish')) return '#10b981'; // Green
-    if (name.includes('master') || name.includes('expert')) return '#f59e0b'; // Orange
-    if (name.includes('first') || name.includes('start')) return "var(--accent)"; // Blue
-    if (name.includes('quiz') || name.includes('test')) return "#7b6b40"; // Purple
-
-    // Generate a consistent color based on the badge name
-    const hash = badgeName.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    const colors = ["var(--accent)", '#0ea5a6', '#f59e0b', "#7b6b40", '#10b981', '#ef4444'];
-    return colors[hash % colors.length];
-  };
-
 
   const filteredCertificates = certificates.filter(cert => `${cert.courseTitle} ${cert.certId || ''}`.toLowerCase().includes(search.toLowerCase()));
   const filteredBadges = badges.filter(badge => `${badge.badgeName} ${badge.badgeDescription || ''}`.toLowerCase().includes(search.toLowerCase()));

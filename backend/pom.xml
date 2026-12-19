@@ -11,8 +11,8 @@
 	<groupId>com.elearn</groupId>
 	<artifactId>lms</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>lms_e_learn</name>
-	<description>Demo project for Spring Boot</description>
+	<name>LearnHub API</name>
+	<description>Course delivery, assessments, progress, and administration for LearnHub.</description>
 	<url/>
 	<licenses>
 		<license/>

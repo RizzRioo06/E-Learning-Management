@@ -42,7 +42,7 @@ export default function StudentSignUp() {
     setLoading(true);
 
     try {
-      const response = await apiClient.post(
+      await apiClient.post(
         "/auth/student/signup",
         {
           firstName: formData.firstName,
@@ -84,7 +84,7 @@ export default function StudentSignUp() {
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-row">
             <div className="form-group">
-              <label htmlFor="firstName">First Name</label>
+              <label htmlFor="firstName">First name</label>
               <input
                 id="firstName"
                 name="firstName"
@@ -97,7 +97,7 @@ export default function StudentSignUp() {
             </div>
 
             <div className="form-group">
-              <label htmlFor="lastName">Last Name</label>
+              <label htmlFor="lastName">Last name</label>
               <input
                 id="lastName"
                 name="lastName"
@@ -111,7 +111,7 @@ export default function StudentSignUp() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">Email address</label>
             <input
               id="email"
               name="email"
@@ -137,7 +137,7 @@ export default function StudentSignUp() {
           </div>
 
           <div className="form-group">
-            <label htmlFor="confirmPassword">Confirm Password</label>
+            <label htmlFor="confirmPassword">Confirm password</label>
             <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
@@ -150,7 +150,7 @@ export default function StudentSignUp() {
           </div>
 
           <button type="submit" className="btn-submit" disabled={loading}>
-            {loading ? "Creating account..." : "Create Account"}
+            {loading ? "Creating account..." : "Create account"}
           </button>
         </form>
 

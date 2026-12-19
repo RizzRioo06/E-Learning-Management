@@ -83,7 +83,7 @@ const VerifyCertificate = () => {
                     type="text"
                     className="form-control"
                     aria-label="Certificate code"
-                    placeholder="Enter certificate code (e.g., CERT-ABC123XYZ)"
+                    placeholder="Enter certificate code (e.g., CERT-1A2B3C4D)"
                     value={searchCode}
                     onChange={(e) => setSearchCode(e.target.value)}
                     required

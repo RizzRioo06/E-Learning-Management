@@ -173,7 +173,7 @@ export const certificateAPI = {
       const certs = await apiClient.get(`/certificates/student/${studentId}`).then((r) => r.data || []);
       if (!Array.isArray(certs)) return null;
       return certs.find((c) => String(c.courseId) === String(courseId)) || null;
-    } catch (e) {
+    } catch {
       return null;
     }
   },

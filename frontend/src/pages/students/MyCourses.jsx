@@ -16,9 +16,9 @@ export default function MyCourses() {
   // Function to fetch course progress data
   const fetchCourseProgress = async (studentId, courseId) => {
     try {
-      console.log(`Fetching progress for course ${courseId} and student ${studentId}`);
+
       const progressData = await progressAPI.getStudentProgress(courseId, studentId);
-      console.log(`Progress data for course ${courseId}:`, progressData);
+
       return progressData;
     } catch (error) {
       console.error(`Error fetching progress for course ${courseId}:`, error);

@@ -1,6 +1,7 @@
+import Icon from './Icon';
 import CloseButton from './CloseButton';
 import useDialog from '../hooks/useDialog';
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import apiClient from '../api/apiClient'
 
 export default function QuizModal({ content, onClose, onSuccess }) {
@@ -14,14 +15,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
   const [error, setError] = useState('')
   const [existingQuiz, setExistingQuiz] = useState(null)
 
-  useEffect(() => {
-    if (content?.contentId) {
-      // Check if quiz already exists for this content
-      checkExistingQuiz()
-    }
-  }, [content?.contentId])
-
-  const checkExistingQuiz = async () => {
+  const checkExistingQuiz = useCallback(async () => {
     try {
       const token = (localStorage.getItem('auth.token') || localStorage.getItem('token'))
       const response = await apiClient.get(
@@ -40,12 +34,18 @@ export default function QuizModal({ content, onClose, onSuccess }) {
           })) || []
         })
       }
-    } catch (error) {
+    } catch {
       // Quiz doesn't exist yet, which is fine
-      console.log('No existing quiz found for contentId:', content.contentId)
-      console.log('Error:', error.response?.data || error.message)
+
     }
-  }
+  }, [content]);
+
+  useEffect(() => {
+    if (content?.contentId) {
+      // Check if quiz already exists for this content
+      checkExistingQuiz()
+    }
+  }, [checkExistingQuiz, content?.contentId])
 
   const addQuestion = () => {
     setFormData({
@@ -241,28 +241,12 @@ export default function QuizModal({ content, onClose, onSuccess }) {
           correctAnswer: mappedCorrectAnswer
         }
 
-        console.log(`Question "${prepared.questionText.substring(0, 30)}...":`)
-        console.log(`  - Original correct answer index: ${q.correctAnswer}`)
-        console.log(`  - Mapped correct answer index: ${mappedCorrectAnswer}`)
-        console.log(`  - Correct answer text: "${validOptions[parseInt(mappedCorrectAnswer)] || 'N/A'}"`)
-        console.log(`  - Total valid options: ${validOptions.length}`)
-
         return prepared
-      })
-
-      console.log('=== PREPARED QUESTIONS FOR SUBMISSION ===')
-      preparedQuestions.forEach((q, idx) => {
-        console.log(`Question ${idx + 1}:`, {
-          questionText: q.questionText,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          correctAnswerText: q.options[parseInt(q.correctAnswer)]
-        })
       })
 
       // Validate contentId exists
       if (!content?.contentId) {
-        setError('Content ID is missing. Please make sure the quiz content item exists.')
+        setError('This quiz lesson could not be found. Close the editor and reopen it from the course.')
         setLoading(false)
         return
       }
@@ -281,33 +265,27 @@ export default function QuizModal({ content, onClose, onSuccess }) {
         questions: preparedQuestions
       }
 
-      console.log('=== QUIZ CREATION DEBUG ===')
-      console.log('Content ID:', content.contentId)
-      console.log('Content Type:', content.contentType)
-      console.log('Payload:', JSON.stringify(payload, null, 2))
-
       let response
       if (existingQuiz) {
         // Update existing quiz
-        console.log('Updating existing quiz ID:', existingQuiz.quizId)
+
         response = await apiClient.put(`/quizzes/${existingQuiz.quizId}`, payload, {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
         })
-        console.log('Quiz updated response:', response.data)
+
       } else {
         // Create new quiz
-        console.log('Creating new quiz...')
+
         response = await apiClient.post('/quizzes', payload, {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json'
           }
         })
-        console.log('Quiz created response:', response.data)
-        console.log('Response status:', response.status)
+
       }
 
       if (response.data.success) {
@@ -320,7 +298,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
     } catch (err) {
       console.error('Quiz save error:', err)
       console.error('Error response:', err.response?.data)
-      setError(err.response?.data?.message || err.message || 'Failed to save quiz. Please check the console for details.')
+      setError(err.response?.data?.message || err.message || 'The quiz couldn’t be saved. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -374,7 +352,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
               color: 'white'
             }}
           >
-            {existingQuiz ? '✏️ Edit Quiz' : '➕ Create Quiz'}
+            {existingQuiz ? 'Edit quiz' : 'Create quiz'}
           </h2>
           <CloseButton aria-label="Close dialog" onClick={onClose}/>
         </div>
@@ -410,13 +388,13 @@ export default function QuizModal({ content, onClose, onSuccess }) {
             <div className="section-header">
               <h3>Questions ({formData.questions.length})</h3>
               <button type="button" className="btn-secondary" onClick={addQuestion}>
-                + Add Question
+                + Add question
               </button>
             </div>
 
             {formData.questions.length === 0 ? (
               <div className="empty-state small">
-                <p>No questions yet. Click "Add Question" to get started.</p>
+                <p>No questions yet. Choose "Add question" to get started.</p>
               </div>
             ) : (
               <div className="questions-list">
@@ -429,13 +407,14 @@ export default function QuizModal({ content, onClose, onSuccess }) {
                         className="btn-icon danger"
                         onClick={() => removeQuestion(qIndex)}
                         disabled={formData.questions.length === 1}
+                        aria-label={`Remove question ${qIndex + 1}`}
                       >
-                        🗑️
+                        <Icon name="trash" size={17}/>
                       </button>
                     </div>
 
                     <div className="form-group">
-                      <label>Question Text *</label>
+                      <label>Question text *</label>
                       <textarea
                         value={question.questionText}
                         onChange={(e) => updateQuestion(qIndex, 'questionText', e.target.value)}
@@ -501,7 +480,7 @@ export default function QuizModal({ content, onClose, onSuccess }) {
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Saving...' : existingQuiz ? 'Update Quiz' : 'Create Quiz'}
+              {loading ? 'Saving...' : existingQuiz ? 'Save quiz' : 'Create quiz'}
             </button>
           </div>
         </form>

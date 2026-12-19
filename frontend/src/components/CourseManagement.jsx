@@ -86,11 +86,11 @@ export default function CourseManagement() {
     <div className="course-management">
       <div className="tab-header">
         <div>
-          <h1>My Courses</h1>
+          <h1>My courses</h1>
           <p>Create and manage your courses</p>
         </div>
         <button className="btn-primary" onClick={() => { setSelectedCourse(null); setShowCourseModal(true) }}>
-          <span>+</span> Create New Course
+          <span>+</span> Create course
         </button>
       </div>
 

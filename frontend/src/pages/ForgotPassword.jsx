@@ -1,12 +1,11 @@
 import Brand from '../components/Brand';
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
 import apiClient from "../api/apiClient";
 import "./styles/Auth.css";
 
 export default function ForgotPassword() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("STUDENT");
   const [loading, setLoading] = useState(false);
@@ -28,7 +27,7 @@ export default function ForgotPassword() {
           : "/auth/student/forgot-password";
       await apiClient.post(path, { email }, { headers: { Authorization: undefined } });
       setMessage("If the email exists, a reset link has been sent.");
-    } catch (_) {
+    } catch {
       setMessage("If the email exists, a reset link has been sent.");
     } finally {
       setLoading(false);
@@ -41,7 +40,7 @@ export default function ForgotPassword() {
         <Link to="/" className="back-link">Back to courses</Link>
         <div className="auth-header">
           <Brand/>
-          <h1 className="auth-title">Forgot Password</h1>
+          <h1 className="auth-title">Forgot password?</h1>
           <p className="auth-subtitle">We’ll email you a reset link</p>
         </div>
 
@@ -58,7 +57,7 @@ export default function ForgotPassword() {
             </select>
           </div>
           <div className="form-group">
-            <label htmlFor="email">Email Address</label>
+            <label htmlFor="email">Email address</label>
             <input
               id="email"
               type="email" autoComplete="email"
@@ -68,7 +67,7 @@ export default function ForgotPassword() {
             />
           </div>
           <button type="submit" className="btn-submit" disabled={loading}>
-            {loading ? "Sending..." : "Send Reset Link"}
+            {loading ? "Sending..." : "Send reset link"}
           </button>
         </form>
 

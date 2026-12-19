@@ -104,7 +104,7 @@ export default function ModuleContentManage() {
           <button className="btn-secondary" onClick={handleBack}>Back to course</button>
           <div className="manage-top-info">
             <h1>{module.title}</h1>
-            <p>Manage contents for this module</p>
+            <p>Manage lessons in this module</p>
           </div>
           <span className="status-badge published">Module #{module.moduleId}</span>
         </div>
@@ -113,16 +113,16 @@ export default function ModuleContentManage() {
           <div className="course-section">
             <div className="section-header">
               <div>
-                <h3>Module Details</h3>
+                <h3>Module details</h3>
                 <p className="section-subtitle">{module.description || 'No module description provided.'}</p>
               </div>
-              <Link className="btn-secondary" to={`/instructor/course/${courseId}`}>View Course</Link>
+              <Link className="btn-secondary" to={`/instructor/course/${courseId}`}>View course</Link>
             </div>
           </div>
 
           <div className="course-section">
             <div className="section-header">
-              <h3>Contents ({contents.length})</h3>
+              <h3>Lessons ({contents.length})</h3>
               {canEdit && <div className="content-type-selector">
                 <select
                   value={contentType}
@@ -139,7 +139,7 @@ export default function ModuleContentManage() {
 
             {contents.length === 0 ? (
               <div className="empty-state small">
-                <p>No content yet. Add videos, readings, or quizzes.</p>
+                <p>No lessons yet. Add a video, reading, or quiz.</p>
               </div>
             ) : (
               <div className="contents-list">
@@ -603,7 +603,7 @@ function CreateContentForm({ moduleId, contentType, onClose, onSuccess, editingC
 
         <div className="modal-actions">
           <button type="button" className="btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn-primary" disabled={loading}>{loading ? (uploadType === 'file' && contentType === 'VIDEO' ? 'Uploading...' : 'Saving...') : (editingContent ? 'Save Changes' : 'Add Content')}</button>
+          <button type="submit" className="btn-primary" disabled={loading}>{loading ? (uploadType === 'file' && contentType === 'VIDEO' ? 'Uploading...' : 'Saving...') : (editingContent ? 'Save changes' : 'Add Content')}</button>
         </div>
       </form>
     </div>

@@ -46,32 +46,32 @@ export default function StudentHome() {
   return <main className="student-home" id="main-content">
     <section className="catalog-intro">
       <div className="catalog-intro-copy">
-        <p className="eyebrow">{studentId ? `Welcome back, ${user.firstName || 'learner'}` : 'A little learning. A lot of possibility.'}</p>
-        <h1>{studentId ? <>Keep your curiosity<br/>moving forward.</> : <>Build skills.<br/><span>Make your next move.</span></>}</h1>
-        <p className="intro-description">Practical courses, bite-sized lessons, and progress you can see. Find your next subject and learn at your own pace.</p>
+        <p className="eyebrow">{studentId ? `Welcome back, ${user.firstName || 'learner'}` : 'LearnHub course library'}</p>
+        <h1>{studentId ? <>Pick up where<br/>you left off.</> : <>Learn at your<br/><span>own pace.</span></>}</h1>
+        <p className="intro-description">Browse courses, work through lessons and quizzes, and keep track of what you complete.</p>
         <div className="intro-actions">
           {studentId ? <Link className="btn btn-primary" to="/my-courses">Continue learning <Icon name="arrow" size={17}/></Link> : <a className="btn btn-primary" href="#courses">Explore courses <Icon name="arrow" size={17}/></a>}
-          <span className="intro-note"><Icon name="check" size={16}/>Free to explore. Yours to learn.</span>
+          <span className="intro-note"><Icon name="check" size={16}/>Courses, quizzes, and certificates.</span>
         </div>
       </div>
       <aside className="learning-note" aria-label="How learning works">
-        <div className="learning-note-heading"><span className="note-icon"><Icon name="book" size={24}/></span><span>Your next chapter<br/><strong>starts with one lesson.</strong></span></div>
+        <div className="learning-note-heading"><span className="note-icon"><Icon name="book" size={24}/></span><span>A clear path<br/><strong>from start to finish.</strong></span></div>
         <ol>
-          <li><span>01</span><div><strong>Find your focus</strong><p>Explore subjects that interest you.</p></div></li>
-          <li><span>02</span><div><strong>Learn by doing</strong><p>Work through lessons and quizzes.</p></div></li>
-          <li><span>03</span><div><strong>See your progress</strong><p>Earn certificates as you complete courses.</p></div></li>
+          <li><span>01</span><div><strong>Choose a course</strong><p>Browse published courses by subject.</p></div></li>
+          <li><span>02</span><div><strong>Work through lessons</strong><p>Read, watch, and test your understanding.</p></div></li>
+          <li><span>03</span><div><strong>Track your progress</strong><p>Complete the requirements to earn a certificate.</p></div></li>
         </ol>
       </aside>
     </section>
     <section className="catalog-section" id="courses" aria-labelledby="catalog-title">
-      <div className="catalog-heading"><div><p className="eyebrow">The course library</p><h2 id="catalog-title">Find something worth learning.</h2></div><span className="catalog-count" aria-live="polite">{!loading && !error && `${filtered.length} ${filtered.length === 1 ? 'course' : 'courses'}`}</span></div>
+      <div className="catalog-heading"><div><p className="eyebrow">The course library</p><h2 id="catalog-title">Explore courses</h2></div><span className="catalog-count" aria-live="polite">{!loading && !error && `${filtered.length} ${filtered.length === 1 ? 'course' : 'courses'}`}</span></div>
       <div className="catalog-tools">
         <div className="catalog-filters" aria-label="Filter by category">{['All', ...categoryNames].map(name => <button type="button" key={name} className={category === name ? 'active' : ''} aria-pressed={category === name} onClick={() => setCategory(name)}>{name === 'All' ? 'All subjects' : name}</button>)}</div>
         <SearchField value={query} onChange={setQuery} label="Search courses" placeholder="Search courses…"/>
       </div>
-      {loading ? <div className="catalog-state" role="status"><span className="spinner-border spinner-border-sm"/><p>Loading your next opportunity…</p></div> : error ? <div className="catalog-state" role="alert"><Icon name="book" size={30}/><h3>Courses are taking a moment.</h3><p>{error}</p><button type="button" className="btn btn-primary" onClick={() => setRetry(value => value + 1)}>Try again</button></div> : filtered.length === 0 ? <div className="catalog-state"><Icon name="search" size={30}/><h3>{courses.length ? 'No matching courses' : 'New courses are on the way'}</h3><p>{courses.length ? 'Try another subject or a shorter search.' : 'Check back soon for something new to learn.'}</p>{courses.length > 0 && <button className="btn btn-outline-secondary" onClick={() => { setQuery(''); setCategory('All'); }}>Clear filters</button>}</div> : <div className="catalog-grid"><PaginatedList items={filtered} pageSize={6} label="courses" resetKey={`${query}:${category}`}>{(course, index) => <CourseCard key={course.courseId} course={course} index={index}/>}</PaginatedList></div>}
+      {loading ? <div className="catalog-state" role="status"><span className="spinner-border spinner-border-sm"/><p>Loading courses…</p></div> : error ? <div className="catalog-state" role="alert"><Icon name="book" size={30}/><h3>Courses couldn’t be loaded.</h3><p>{error}</p><button type="button" className="btn btn-primary" onClick={() => setRetry(value => value + 1)}>Try again</button></div> : filtered.length === 0 ? <div className="catalog-state"><Icon name="search" size={30}/><h3>{courses.length ? 'No matching courses' : 'No published courses yet'}</h3><p>{courses.length ? 'Try another subject or a shorter search.' : 'Published courses will appear here.'}</p>{courses.length > 0 && <button className="btn btn-outline-secondary" onClick={() => { setQuery(''); setCategory('All'); }}>Clear filters</button>}</div> : <div className="catalog-grid"><PaginatedList items={filtered} pageSize={6} label="courses" resetKey={`${query}:${category}`}>{(course, index) => <CourseCard key={course.courseId} course={course} index={index}/>}</PaginatedList></div>}
     </section>
-    <footer className="catalog-footer"><span>LearnHub · Learning, one step at a time.</span><span>© {new Date().getFullYear()} LearnHub</span></footer>
+    <footer className="catalog-footer"><span>LearnHub · Learn at your own pace.</span><span>© {new Date().getFullYear()} LearnHub</span></footer>
   </main>;
 }
 

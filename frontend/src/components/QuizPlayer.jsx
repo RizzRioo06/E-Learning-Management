@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react'
+import Icon from './Icon';
+import { useState, useEffect, useCallback } from 'react'
 import { quizAPI } from '../services/api.js'
 
 export default function QuizPlayer({ content, studentId }) {
@@ -10,13 +11,9 @@ export default function QuizPlayer({ content, studentId }) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => {
-    fetchQuiz()
-  }, [content?.contentId])
-
-  const fetchQuiz = async () => {
+  const fetchQuiz = useCallback(async () => {
     if (!content?.contentId) {
-      setError('Content ID is missing')
+      setError('This quiz could not be opened. Return to the course and try again.')
       setLoading(false)
       return
     }
@@ -24,14 +21,9 @@ export default function QuizPlayer({ content, studentId }) {
     setLoading(true)
     setError('')
 
-    console.log('=== QUIZ PLAYER: FETCHING QUIZ ===')
-    console.log('Content ID:', content.contentId)
-    console.log('Content Type:', content.contentType)
-
     try {
       // First try to get quiz by content ID
       const quizData = await quizAPI.getQuizByContentId(content.contentId)
-      console.log('Quiz data received in QuizPlayer:', quizData)
 
       if (quizData) {
         setQuiz(quizData)
@@ -41,19 +33,23 @@ export default function QuizPlayer({ content, studentId }) {
           initialAnswers[q.questionId] = ''
         })
         setAnswers(initialAnswers)
-        console.log('Quiz loaded successfully with', quizData.questions?.length || 0, 'questions')
+
       } else {
-        console.log('No quiz data returned')
-        setError('Quiz not available yet. The instructor may not have created the quiz questions yet.')
+
+        setError('This quiz is not ready yet. Please try another lesson or check back later.')
       }
     } catch (err) {
       console.error('Error fetching quiz:', err)
       console.error('Error details:', err.message, err.stack)
-      setError(`Failed to load quiz: ${err.message}. Please check the console for details.`)
+      setError('The quiz couldn’t be loaded. Check your connection and try again.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [content]);
+
+  useEffect(() => {
+    fetchQuiz()
+  }, [fetchQuiz])
 
   const handleAnswerChange = (questionId, answer) => {
     setAnswers({
@@ -110,8 +106,8 @@ export default function QuizPlayer({ content, studentId }) {
   if (error && !quiz) {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
-        <h5 style={{ color: '#dc2626', marginBottom: '8px' }}>Quiz Not Available</h5>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}><Icon name="award" size={40}/></div>
+        <h5 style={{ color: '#dc2626', marginBottom: '8px' }}>Quiz unavailable</h5>
         <p style={{ color: "var(--muted)" }}>{error}</p>
       </div>
     )
@@ -120,8 +116,8 @@ export default function QuizPlayer({ content, studentId }) {
   if (!quiz) {
     return (
       <div style={{ padding: '40px', textAlign: 'center' }}>
-        <div style={{ fontSize: '48px', marginBottom: '16px' }}>❓</div>
-        <h5 style={{ color: "var(--muted)", marginBottom: '8px' }}>No Quiz Available</h5>
+        <div style={{ fontSize: '48px', marginBottom: '16px' }}><Icon name="award" size={40}/></div>
+        <h5 style={{ color: "var(--muted)", marginBottom: '8px' }}>No quiz available</h5>
         <p style={{ color: "var(--muted)" }}>This quiz hasn't been created yet.</p>
       </div>
     )
@@ -141,10 +137,10 @@ export default function QuizPlayer({ content, studentId }) {
           marginBottom: '24px'
         }}>
           <div style={{ fontSize: '64px', marginBottom: '16px' }}>
-            {isPassing ? '🎉' : '📝'}
+            <Icon name={isPassing ? 'award' : 'book'} size={48}/>
           </div>
           <h3 style={{ color: isPassing ? '#065f46' : '#991b1b', marginBottom: '8px' }}>
-            {isPassing ? 'Great Job!' : 'Keep Learning!'}
+            {isPassing ? 'Quiz passed' : 'Try again when you’re ready'}
           </h3>
           <div style={{ fontSize: '32px', fontWeight: '700', color: isPassing ? '#065f46' : '#991b1b', marginBottom: '8px' }}>
             {result.score} / {result.maxScore}
@@ -240,7 +236,7 @@ export default function QuizPlayer({ content, studentId }) {
             }}
             style={{ borderRadius: '10px', padding: '10px 24px' }}
           >
-            Retake Quiz
+            Retake quiz
           </button>
         </div>
       </div>
